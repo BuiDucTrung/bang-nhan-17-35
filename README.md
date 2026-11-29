@@ -11,6 +11,7 @@ Website luyện tập cho dealer roulette. Làm bằng Next.js (App Router), kh�
   - Đếm đúng, sai, chuỗi đúng, kỷ lục chuỗi (lưu trên trình duyệt). Phép làm sai được hỏi lại nhiều hơn.
 - **Wager**: minh hoạ từng loại cược trên layout roulette châu Âu, nhìn từ phía dealer (số 0 bên phải, ô 2 to 1 bên trái, cược ngoài ở phía khách). Bấm một loại cược để xem các số được phủ, vị trí đặt chip và tỉ lệ trả thưởng.
   - Cược trong: Straight-up 35:1, Split 17:1, Street 11:1, Corner 8:1, Six line 5:1.
+  - Cược trong có số 0: Split 0/1, 0/2, 0/3 17:1, Street (trio) 0-1-2, 0-2-3 11:1, First four 0-1-2-3 8:1.
   - Cược ngoài: Column 2:1, Dozen 2:1, 1-18 / 19-36 / Odd / Even / Red / Black 1:1.
 - **Picture bet**: minh hoạ các thế cược thường gặp (21, 25, 30, 33, 42, 43, 51, 52, 60, 67, 68, 69, 77, 80, 86, 100, 101, 102, 103, 116, 135, 141, 156, 165) trên phần layout gần số 0, nhìn từ phía dealer. Mỗi loại cược con có màu chip riêng, kèm bảng cộng ra tổng tiền trả cho chip 1 đơn vị.
 

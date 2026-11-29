@@ -115,6 +115,58 @@ const INSIDE: Bet[] = [
   },
 ];
 
+// Cược trong có số 0: chip nằm trên vạch giữa ô 0 và dãy số
+const ZERO: Bet[] = [
+  {
+    key: "z01",
+    name: "Split 0/1",
+    pay: "17:1",
+    cells: [0, 1],
+    where: "Số 0 và số 1. Chip đặt trên vạch giữa ô 0 và ô số 1.",
+    chip: [ZX, GY + H / 2],
+  },
+  {
+    key: "z02",
+    name: "Split 0/2",
+    pay: "17:1",
+    cells: [0, 2],
+    where: "Số 0 và số 2. Chip đặt trên vạch giữa ô 0 và ô số 2.",
+    chip: [ZX, GY + 1.5 * H],
+  },
+  {
+    key: "z03",
+    name: "Split 0/3",
+    pay: "17:1",
+    cells: [0, 3],
+    where: "Số 0 và số 3. Chip đặt trên vạch giữa ô 0 và ô số 3.",
+    chip: [ZX, GY + 2.5 * H],
+  },
+  {
+    key: "z012",
+    name: "Street 0-1-2",
+    pay: "11:1",
+    cells: [0, 1, 2],
+    where: "Trio 0, 1, 2. Chip đặt ở giao điểm giữa ô 0, số 1 và số 2.",
+    chip: [ZX, GY + H],
+  },
+  {
+    key: "z023",
+    name: "Street 0-2-3",
+    pay: "11:1",
+    cells: [0, 2, 3],
+    where: "Trio 0, 2, 3. Chip đặt ở giao điểm giữa ô 0, số 2 và số 3.",
+    chip: [ZX, GY + 2 * H],
+  },
+  {
+    key: "z0123",
+    name: "First four",
+    pay: "8:1",
+    cells: [0, 1, 2, 3],
+    where: "Corner 0, 1, 2, 3. Chip đặt ở góc 0/1 trên vạch ngoài phía khách, chỗ giáp ô 1st 12.",
+    chip: [ZX, GY],
+  },
+];
+
 const OUTSIDE: Bet[] = [
   { key: "col", name: "Column", pay: "2:1", cells: range(3, 36, 3), box: "c0", where: "12 số một hàng ngang. Chip đặt giữa ô 2 to 1." },
   { key: "doz", name: "Dozen", pay: "2:1", cells: range(13, 24), box: "d1", where: "12 số. Chip đặt giữa ô 1st 12, 2nd 12 hoặc 3rd 12." },
@@ -126,7 +178,7 @@ const OUTSIDE: Bet[] = [
   { key: "black", name: "Black", pay: "1:1", cells: range(1, 36).filter((n) => !isRed(n)), box: "e3", where: "Số đen. Chip đặt giữa ô." },
 ];
 
-const ALL = [...INSIDE, ...OUTSIDE];
+const ALL = [...INSIDE, ...ZERO, ...OUTSIDE];
 
 export default function Wager() {
   const [key, setKey] = useState("straight");
@@ -141,6 +193,16 @@ export default function Wager() {
           <p className="wager-group">Cược trong (inside)</p>
           <div className="seg wager-seg">
             {INSIDE.map((b) => (
+              <button key={b.key} aria-pressed={key === b.key} onClick={() => setKey(b.key)}>
+                {b.name} <span className="wager-pay">{b.pay}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="wager-group">Cược trong có số 0</p>
+          <div className="seg wager-seg">
+            {ZERO.map((b) => (
               <button key={b.key} aria-pressed={key === b.key} onClick={() => setKey(b.key)}>
                 {b.name} <span className="wager-pay">{b.pay}</span>
               </button>
@@ -197,7 +259,10 @@ export default function Wager() {
           ))}
 
           {/* Các số được phủ */}
-          {bet.cells.map((n) => {
+          {bet.cells.includes(0) && (
+            <rect x={ZX + 2.5} y={GY + 2.5} width={45} height={3 * H - 5} rx={4} className="lo-hit" />
+          )}
+          {bet.cells.filter((n) => n > 0).map((n) => {
             const p = pos(n);
             return <rect key={n} x={p.x + 2.5} y={p.y + 2.5} width={W - 5} height={H - 5} className="lo-hit" />;
           })}
