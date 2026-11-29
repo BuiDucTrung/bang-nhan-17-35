@@ -29,7 +29,7 @@ const KIND_NAME: Record<Kind, string> = {
 const KINDS: Kind[] = ["straight", "split", "street", "corner", "six"];
 
 type Bet = [Kind, number[]];
-type Picture = { id: string; title?: string; name?: string; focus: number | null; bets: Bet[] };
+type Picture = { id: string; title?: string; focus: number | null; bets: Bet[] };
 
 /** Góc trên-trái của ô số n (1–12) */
 function pos(n: number) {
@@ -61,31 +61,31 @@ const total = (p: Picture) => p.bets.reduce((s, [k]) => s + PAY[k], 0);
 
 // Các thế cược quanh số 5 (giống tài liệu), riêng 116, 141, 165 quanh số 0 và số 2
 const PICTURES: Picture[] = [
-  { id: "21", name: "Legal age", focus: 5, bets: [["street", [4, 5, 6]], ["six", [1, 2, 3, 4, 5, 6]], ["six", [4, 5, 6, 7, 8, 9]]] },
-  { id: "25", name: "Straight in", focus: 5, bets: [["corner", [1, 2, 4, 5]], ["split", [2, 5]]] },
-  { id: "30", name: "Dirty thirty", focus: null, bets: [["six", [1, 2, 3, 4, 5, 6]], ["split", [1, 4]], ["corner", [1, 2, 4, 5]]] },
-  { id: "33", name: "Jesus age", focus: 5, bets: [["corner", [1, 2, 4, 5]], ["split", [2, 5]], ["corner", [2, 3, 5, 6]]] },
-  { id: "42", name: "Outside L", focus: 2, bets: [["split", [1, 2]], ["corner", [1, 2, 4, 5]], ["split", [2, 5]]] },
-  { id: "43", name: "Corner pocket", focus: 5, bets: [["straight", [5]], ["corner", [1, 2, 4, 5]]] },
-  { id: "51a", name: "V pattern (Mickey Mouse, Area 51)", title: "51 · 2 corner", focus: 5, bets: [["straight", [5]], ["corner", [1, 2, 4, 5]], ["corner", [4, 5, 7, 8]]] },
+  { id: "21", focus: 5, bets: [["street", [4, 5, 6]], ["six", [1, 2, 3, 4, 5, 6]], ["six", [4, 5, 6, 7, 8, 9]]] },
+  { id: "25", focus: 5, bets: [["corner", [1, 2, 4, 5]], ["split", [2, 5]]] },
+  { id: "30", focus: null, bets: [["six", [1, 2, 3, 4, 5, 6]], ["split", [1, 4]], ["corner", [1, 2, 4, 5]]] },
+  { id: "33", focus: 5, bets: [["corner", [1, 2, 4, 5]], ["split", [2, 5]], ["corner", [2, 3, 5, 6]]] },
+  { id: "42", focus: 2, bets: [["split", [1, 2]], ["corner", [1, 2, 4, 5]], ["split", [2, 5]]] },
+  { id: "43", focus: 5, bets: [["straight", [5]], ["corner", [1, 2, 4, 5]]] },
+  { id: "51a", title: "51 · 2 corner", focus: 5, bets: [["straight", [5]], ["corner", [1, 2, 4, 5]], ["corner", [4, 5, 7, 8]]] },
   { id: "51b", title: "51 · 3 split", focus: 5, bets: [["split", [2, 5]], ["split", [5, 8]], ["split", [5, 6]]] },
-  { id: "52", name: "Full deck", focus: 5, bets: [["straight", [5]], ["split", [4, 5]]] },
-  { id: "60", name: "Inside L", focus: 5, bets: [["straight", [5]], ["split", [2, 5]], ["corner", [1, 2, 4, 5]]] },
-  { id: "67", title: "67 · X", name: "X pattern", focus: 5, bets: [["straight", [5]], ["corner", [1, 2, 4, 5]], ["corner", [4, 5, 7, 8]], ["corner", [2, 3, 5, 6]], ["corner", [5, 6, 8, 9]]] },
-  { id: "67b", title: "67 · Bowl", name: "Bowl", focus: 5, bets: [["split", [2, 5]], ["split", [5, 8]], ["split", [5, 6]], ["corner", [2, 3, 5, 6]], ["corner", [5, 6, 8, 9]]] },
+  { id: "52", focus: 5, bets: [["straight", [5]], ["split", [4, 5]]] },
+  { id: "60", focus: 5, bets: [["straight", [5]], ["split", [2, 5]], ["corner", [1, 2, 4, 5]]] },
+  { id: "67", title: "67 · 4 corner", focus: 5, bets: [["straight", [5]], ["corner", [1, 2, 4, 5]], ["corner", [4, 5, 7, 8]], ["corner", [2, 3, 5, 6]], ["corner", [5, 6, 8, 9]]] },
+  { id: "67b", title: "67 · 3 split", focus: 5, bets: [["split", [2, 5]], ["split", [5, 8]], ["split", [5, 6]], ["corner", [2, 3, 5, 6]], ["corner", [5, 6, 8, 9]]] },
   { id: "68", focus: 5, bets: [["straight", [5]], ["split", [2, 5]], ["corner", [1, 2, 4, 5]], ["corner", [2, 3, 5, 6]]] },
-  { id: "69", name: "Dinner for two", focus: 5, bets: [["straight", [5]], ["split", [4, 5]], ["split", [5, 6]]] },
-  { id: "77", name: "Box", focus: 5, bets: [["straight", [5]], ["split", [2, 5]], ["split", [4, 5]], ["corner", [1, 2, 4, 5]]] },
+  { id: "69", focus: 5, bets: [["straight", [5]], ["split", [4, 5]], ["split", [5, 6]]] },
+  { id: "77", focus: 5, bets: [["straight", [5]], ["split", [2, 5]], ["split", [4, 5]], ["corner", [1, 2, 4, 5]]] },
   { id: "80", focus: 5, bets: [["straight", [5]], ["split", [4, 5]], ["split", [5, 6]], ["street", [4, 5, 6]]] },
-  { id: "86", name: "T pattern", focus: 5, bets: [["straight", [5]], ["split", [2, 5]], ["split", [5, 8]], ["split", [4, 5]]] },
-  { id: "100", name: "Picture frame", focus: 5, bets: [["split", [2, 5]], ["split", [5, 8]], ["split", [4, 5]], ["split", [5, 6]], ["corner", [1, 2, 4, 5]], ["corner", [4, 5, 7, 8]], ["corner", [2, 3, 5, 6]], ["corner", [5, 6, 8, 9]]] },
-  { id: "101", name: "H pattern", focus: 5, bets: [["straight", [5]], ["split", [2, 5]], ["split", [5, 8]], ["corner", [1, 2, 4, 5]], ["corner", [4, 5, 7, 8]], ["corner", [2, 3, 5, 6]], ["corner", [5, 6, 8, 9]]] },
-  { id: "102", name: "Railroad", focus: 5, bets: [["straight", [5]], ["split", [2, 5]], ["split", [5, 8]], ["split", [4, 5]], ["corner", [1, 2, 4, 5]], ["corner", [4, 5, 7, 8]]] },
-  { id: "103", name: "Plus pattern", focus: 5, bets: [["straight", [5]], ["split", [2, 5]], ["split", [5, 8]], ["split", [4, 5]], ["split", [5, 6]]] },
+  { id: "86", focus: 5, bets: [["straight", [5]], ["split", [2, 5]], ["split", [5, 8]], ["split", [4, 5]]] },
+  { id: "100", focus: 5, bets: [["split", [2, 5]], ["split", [5, 8]], ["split", [4, 5]], ["split", [5, 6]], ["corner", [1, 2, 4, 5]], ["corner", [4, 5, 7, 8]], ["corner", [2, 3, 5, 6]], ["corner", [5, 6, 8, 9]]] },
+  { id: "101", focus: 5, bets: [["straight", [5]], ["split", [2, 5]], ["split", [5, 8]], ["corner", [1, 2, 4, 5]], ["corner", [4, 5, 7, 8]], ["corner", [2, 3, 5, 6]], ["corner", [5, 6, 8, 9]]] },
+  { id: "102", focus: 5, bets: [["straight", [5]], ["split", [2, 5]], ["split", [5, 8]], ["split", [4, 5]], ["corner", [1, 2, 4, 5]], ["corner", [4, 5, 7, 8]]] },
+  { id: "103", focus: 5, bets: [["straight", [5]], ["split", [2, 5]], ["split", [5, 8]], ["split", [4, 5]], ["split", [5, 6]]] },
   { id: "116", title: "116 · số 0", focus: 0, bets: [["straight", [0]], ["split", [0, 1]], ["split", [0, 2]], ["split", [0, 3]], ["street", [0, 1, 2]], ["street", [0, 2, 3]], ["corner", [0, 1, 2, 3]]] },
-  { id: "135", name: "Full house", focus: 5, bets: [["straight", [5]], ["split", [2, 5]], ["split", [5, 8]], ["split", [4, 5]], ["split", [5, 6]], ["corner", [1, 2, 4, 5]], ["corner", [4, 5, 7, 8]], ["corner", [2, 3, 5, 6]], ["corner", [5, 6, 8, 9]]] },
+  { id: "135", focus: 5, bets: [["straight", [5]], ["split", [2, 5]], ["split", [5, 8]], ["split", [4, 5]], ["split", [5, 6]], ["corner", [1, 2, 4, 5]], ["corner", [4, 5, 7, 8]], ["corner", [2, 3, 5, 6]], ["corner", [5, 6, 8, 9]]] },
   { id: "141", title: "141 · số 2", focus: 2, bets: [["straight", [2]], ["split", [0, 2]], ["split", [1, 2]], ["split", [2, 3]], ["split", [2, 5]], ["corner", [1, 2, 4, 5]], ["corner", [2, 3, 5, 6]], ["street", [0, 1, 2]], ["street", [0, 2, 3]]] },
-  { id: "156", name: "Complete bet", focus: 5, bets: [["straight", [5]], ["split", [2, 5]], ["split", [5, 8]], ["split", [4, 5]], ["split", [5, 6]], ["corner", [1, 2, 4, 5]], ["corner", [4, 5, 7, 8]], ["corner", [2, 3, 5, 6]], ["corner", [5, 6, 8, 9]], ["street", [4, 5, 6]], ["six", [1, 2, 3, 4, 5, 6]], ["six", [4, 5, 6, 7, 8, 9]]] },
+  { id: "156", focus: 5, bets: [["straight", [5]], ["split", [2, 5]], ["split", [5, 8]], ["split", [4, 5]], ["split", [5, 6]], ["corner", [1, 2, 4, 5]], ["corner", [4, 5, 7, 8]], ["corner", [2, 3, 5, 6]], ["corner", [5, 6, 8, 9]], ["street", [4, 5, 6]], ["six", [1, 2, 3, 4, 5, 6]], ["six", [4, 5, 6, 7, 8, 9]]] },
   { id: "165", title: "165 · số 2", focus: 2, bets: [["straight", [2]], ["split", [0, 2]], ["split", [1, 2]], ["split", [2, 3]], ["split", [2, 5]], ["corner", [1, 2, 4, 5]], ["corner", [2, 3, 5, 6]], ["street", [0, 1, 2]], ["street", [0, 2, 3]], ["street", [1, 2, 3]], ["corner", [0, 1, 2, 3]], ["six", [1, 2, 3, 4, 5, 6]]] },
 ];
 
@@ -179,7 +179,6 @@ export default function PictureBets() {
       <div className="wager-info" aria-live="polite">
         <div className="wager-title">
           <b>{sum}</b>
-          {pic.name && <span className="pic-name">{pic.name}</span>}
         </div>
         <p className="wager-odds">{counts.map(({ k, n }) => `${n} ${KIND_NAME[k].toLowerCase()}`).join(" + ")}</p>
         <ul className="pic-sum">
