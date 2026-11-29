@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "rolexnomistake",
     short_name: "rolexnomistake",
-    description: "Học và luyện bảng nhân 17 và 35, Challenge và bảng Tôn Giả Vinh Diệu.",
+    description: "Luyện bảng nhân 17 và 35 và xem minh hoạ các loại cược roulette.",
     start_url: "/",
     display: "standalone",
     background_color: "#f3f5f2",

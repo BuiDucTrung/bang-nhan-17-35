@@ -1,30 +1,24 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { Fact, MAX_N, TABLES, Table, factKey } from "./facts";
+import { Fact, Table, factKey } from "./facts";
 import dynamic from "next/dynamic";
-import { AccountButton, useAuth } from "./Account";
 import { useFitKeypad } from "./useFitKeypad";
 
-// Các phần ít dùng hơn chỉ tải khi cần, để lần mở đầu tiên nhẹ và nhanh
-const loadChallenge = () => import("./Challenge");
-const loadLeaderboard = () => import("./Leaderboard");
-const loadAuthDialog = () => import("./AuthDialog");
+// Tab Wager chỉ tải khi người dùng mở tới, để lần mở đầu tiên nhẹ và nhanh
+const loadWager = () => import("./Wager");
 const Loading = () => <p className="lazy-loading">Đang tải…</p>;
-const ChallengeView = dynamic(loadChallenge, { ssr: false, loading: Loading });
-const LeaderboardView = dynamic(loadLeaderboard, { ssr: false, loading: Loading });
-const AuthDialog = dynamic(loadAuthDialog, { ssr: false });
+const WagerView = dynamic(loadWager, { ssr: false, loading: Loading });
 
-type Tab = "table" | "test" | "challenge" | "rank";
+type Tab = "test" | "wager";
 type TestSet = "17" | "35" | "both";
 type Result = { ok: boolean; fact: Fact; given: number } | null;
 
 const BEST_KEY = "best17-35";
-const HASH: Record<Tab, string> = { table: "", test: "test", challenge: "challenge", rank: "vinh-dieu" };
+const HASH: Record<Tab, string> = { test: "", wager: "wager" };
 
 export default function Trainer() {
-  const [tab, setTabState] = useState<Tab>("table");
-  const auth = useAuth();
+  const [tab, setTabState] = useState<Tab>("test");
 
   useEffect(() => {
     const h = window.location.hash.slice(1);
@@ -50,131 +44,25 @@ export default function Trainer() {
           <span className="chip c35 mini">35</span>
           rolexnomistake
         </span>
-        <AccountButton auth={auth} />
       </div>
 
-      {tab === "table" && (
-        <header className="felt">
-          <h1>rolexnomistake</h1>
-          <p className="sub">
-            Học thuộc bảng nhân 17 và 35 từ ×1 đến ×20. Xem bảng, che đáp án để tự kiểm tra, luyện ở chế
-            độ test rồi thử sức ở Challenge để vào bảng Tôn Giả Vinh Diệu.
-          </p>
-          <div className="payouts">
-            <div className="pay">
-              <span className="chip c17">17</span>Split · trả 17 ăn 1
-            </div>
-            <div className="pay">
-              <span className="chip c35">35</span>Straight up · trả 35 ăn 1
-            </div>
-          </div>
-        </header>
-      )}
-
       <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === "table"} onClick={() => setTab("table")}>
-          Bảng nhân
-        </button>
         <button role="tab" aria-selected={tab === "test"} onClick={() => setTab("test")}>
           Test
         </button>
         <button
           role="tab"
-          aria-selected={tab === "challenge"}
-          onPointerDown={() => void loadChallenge()}
-          onClick={() => setTab("challenge")}
+          aria-selected={tab === "wager"}
+          onPointerDown={() => void loadWager()}
+          onClick={() => setTab("wager")}
         >
-          Challenge
-        </button>
-        <button
-          role="tab"
-          aria-selected={tab === "rank"}
-          onPointerDown={() => void loadLeaderboard()}
-          onClick={() => setTab("rank")}
-        >
-          <span className="long">Tôn Giả </span>Vinh Diệu
+          Wager
         </button>
       </div>
 
-      {tab === "table" && <TableView />}
       {tab === "test" && <TestView />}
-      {tab === "challenge" && <ChallengeView auth={auth} onShowRank={() => setTab("rank")} />}
-      {tab === "rank" && <LeaderboardView auth={auth} onPlay={() => setTab("challenge")} />}
-
-      {auth.dialog && <AuthDialog auth={auth} />}
+      {tab === "wager" && <WagerView />}
     </div>
-  );
-}
-
-/* ---------------- Bảng nhân ---------------- */
-
-function TableView() {
-  const [hide, setHide] = useState(false);
-  const [shown, setShown] = useState<Set<string>>(new Set());
-
-  const toggle = (k: string) => {
-    if (!hide) return;
-    setShown((prev) => {
-      const next = new Set(prev);
-      next.has(k) ? next.delete(k) : next.add(k);
-      return next;
-    });
-  };
-
-  const setMode = (h: boolean) => {
-    setHide(h);
-    setShown(new Set());
-  };
-
-  return (
-    <section className="view">
-      <div className="toolbar">
-        <div className="seg">
-          <button aria-pressed={!hide} onClick={() => setMode(false)}>
-            Hiện đáp án
-          </button>
-          <button aria-pressed={hide} onClick={() => setMode(true)}>
-            Che đáp án
-          </button>
-        </div>
-        <p className="hint">Bấm vào kết quả để che hoặc mở từng dòng.</p>
-      </div>
-
-      <div className={`tables${hide ? " hidden-ans" : ""}`}>
-        {TABLES.map((a) => (
-          <div key={a} className={`tbl t${a}`}>
-            <h2>
-              <span className={`chip c${a}`}>{a}</span>Bảng {a}
-              <small>
-                {a} × 1 → {a} × {MAX_N}
-              </small>
-            </h2>
-            <ul className="rows">
-              {Array.from({ length: MAX_N }, (_, i) => i + 1).map((n) => {
-                const k = factKey(a, n);
-                return (
-                  <li key={k}>
-                    <span className="eq">
-                      <b>
-                        {a} × {n}
-                      </b>
-                    </span>
-                    <button
-                      className={`ans${shown.has(k) ? " shown" : ""}`}
-                      aria-label={`${a} nhân ${n}`}
-                      onClick={() => toggle(k)}
-                    >
-                      {a * n}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </div>
-
-    </section>
   );
 }
 

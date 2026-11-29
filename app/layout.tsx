@@ -13,7 +13,7 @@ const display = Bricolage_Grotesque({
 export const metadata: Metadata = {
   title: "rolexnomistake",
   description:
-    "Học và luyện bảng nhân 17 và 35 từ ×1 đến ×20, có chế độ test, Challenge và bảng Tôn Giả Vinh Diệu.",
+    "Luyện bảng nhân 17 và 35 cho dealer roulette và xem minh hoạ vị trí đặt các loại cược (wager) trên layout.",
   appleWebApp: { capable: true, title: "rolexnomistake", statusBarStyle: "default" },
   formatDetection: { telephone: false },
   referrer: "strict-origin-when-cross-origin",
