@@ -5,17 +5,19 @@ import { Fact, Table, factKey } from "./facts";
 import dynamic from "next/dynamic";
 import { useFitKeypad } from "./useFitKeypad";
 
-// Tab Wager chỉ tải khi người dùng mở tới, để lần mở đầu tiên nhẹ và nhanh
+// Tab Wager và Picture bet chỉ tải khi người dùng mở tới, để lần mở đầu tiên nhẹ và nhanh
 const loadWager = () => import("./Wager");
 const Loading = () => <p className="lazy-loading">Đang tải…</p>;
+const loadPicture = () => import("./PictureBets");
 const WagerView = dynamic(loadWager, { ssr: false, loading: Loading });
+const PictureView = dynamic(loadPicture, { ssr: false, loading: Loading });
 
-type Tab = "test" | "wager";
+type Tab = "test" | "wager" | "picture";
 type TestSet = "17" | "35" | "both";
 type Result = { ok: boolean; fact: Fact; given: number } | null;
 
 const BEST_KEY = "best17-35";
-const HASH: Record<Tab, string> = { test: "", wager: "wager" };
+const HASH: Record<Tab, string> = { test: "", wager: "wager", picture: "picture-bet" };
 
 export default function Trainer() {
   const [tab, setTabState] = useState<Tab>("test");
@@ -58,10 +60,19 @@ export default function Trainer() {
         >
           Wager
         </button>
+        <button
+          role="tab"
+          aria-selected={tab === "picture"}
+          onPointerDown={() => void loadPicture()}
+          onClick={() => setTab("picture")}
+        >
+          Picture bet
+        </button>
       </div>
 
       {tab === "test" && <TestView />}
       {tab === "wager" && <WagerView />}
+      {tab === "picture" && <PictureView />}
     </div>
   );
 }

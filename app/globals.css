@@ -93,7 +93,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 @media (max-width: 520px) {
   .wrap { gap: 14px; padding-block: 12px 32px; }
   .chip { width: 30px; height: 30px; font-size: 13px; }
-  .tabs { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; padding: 4px; }
+  .tabs { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; }
   .tabs button { padding: 9px 2px; font-size: 13.5px; white-space: nowrap; }
   .toolbar { gap: 8px; }
   .view { gap: 14px; }
@@ -191,4 +191,30 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
   .lo-num { font-size: 22px; }
   .wager-info { padding: 12px 14px; }
   .wager-title b { font-size: 21px; }
+}
+
+/* ================= Picture bet ================= */
+:root { --pc-straight: #f2c14e; --pc-split: #4f8fe8; --pc-street: #3fbf7f; --pc-corner: #e8684a; --pc-six: #a77be0; }
+.pic-seg button { font-variant-numeric: tabular-nums; min-width: 56px; }
+.pic-svg { max-width: 600px; margin: 0 auto; }
+.pic-svg .pic-num { font-size: 26px; }
+.pchip circle { stroke: #111; stroke-width: 2; }
+.pchip .pchip-in { fill: none; stroke: rgba(0,0,0,.55); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.pchip-straight circle:first-child, .dot.pchip-straight { fill: var(--pc-straight); background: var(--pc-straight); }
+.pchip-split circle:first-child, .dot.pchip-split { fill: var(--pc-split); background: var(--pc-split); }
+.pchip-street circle:first-child, .dot.pchip-street { fill: var(--pc-street); background: var(--pc-street); }
+.pchip-corner circle:first-child, .dot.pchip-corner { fill: var(--pc-corner); background: var(--pc-corner); }
+.pchip-six circle:first-child, .dot.pchip-six { fill: var(--pc-six); background: var(--pc-six); }
+.pic-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); padding-top: 4px; }
+.pic-legend span, .pic-sum li { display: inline-flex; align-items: center; gap: 6px; }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #111; flex: none; }
+.pic-sum { list-style: none; margin: 6px 0 4px; padding: 0; display: grid; gap: 4px; max-width: 360px; font-variant-numeric: tabular-nums; }
+.pic-sum li { display: grid; grid-template-columns: 12px 1fr auto; gap: 8px; }
+.pic-sum li b { font-weight: 700; text-align: right; }
+.pic-sum .pic-total { grid-template-columns: 1fr auto; border-top: 1px solid var(--line); padding-top: 6px; margin-top: 2px; font-weight: 600; }
+.pic-sum .pic-total b { color: var(--gold); font-size: 18px; }
+@media (max-width: 520px) {
+  .pic-seg { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+  .pic-seg button { padding: 8px 4px; font-size: 14px; white-space: nowrap; }
+  .pic-seg button.wide { grid-column: span 2; }
 }
