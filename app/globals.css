@@ -196,6 +196,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 /* ================= Picture bet ================= */
 :root { --pc-straight: #f2c14e; --pc-split: #4f8fe8; --pc-street: #3fbf7f; --pc-corner: #e8684a; --pc-six: #a77be0; }
 .pic-seg button { font-variant-numeric: tabular-nums; min-width: 56px; }
+.pic-name { font-weight: 700; font-size: 18px; }
 .pic-svg { max-width: 600px; margin: 0 auto; }
 .pic-svg .pic-num { font-size: 26px; }
 .pchip circle { stroke: #111; stroke-width: 2; }
