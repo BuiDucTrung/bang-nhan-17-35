@@ -2,15 +2,11 @@
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Fact, Table, factKey } from "./facts";
-import dynamic from "next/dynamic";
 import { useFitKeypad } from "./useFitKeypad";
 
-// Tab Wager và Picture bet chỉ tải khi người dùng mở tới, để lần mở đầu tiên nhẹ và nhanh
-const loadWager = () => import("./Wager");
-const Loading = () => <p className="lazy-loading">Đang tải…</p>;
-const loadPicture = () => import("./PictureBets");
-const WagerView = dynamic(loadWager, { ssr: false, loading: Loading });
-const PictureView = dynamic(loadPicture, { ssr: false, loading: Loading });
+// Hai tab minh hoạ rất nhẹ nên gộp luôn vào trang: chuyển tab hiện ngay, không phải chờ tải
+import WagerView from "./Wager";
+import PictureView from "./PictureBets";
 
 type Tab = "test" | "wager" | "picture";
 type TestSet = "17" | "35" | "both";
@@ -21,11 +17,21 @@ const HASH: Record<Tab, string> = { test: "", wager: "wager", picture: "picture-
 
 export default function Trainer() {
   const [tab, setTabState] = useState<Tab>("test");
+  // Tab đã mở thì giữ lại (chỉ ẩn đi) để không mất kết quả đang làm khi chuyển qua lại
+  const [visited, setVisited] = useState<Record<Tab, boolean>>({ test: true, wager: false, picture: false });
+  useEffect(() => setVisited((v) => (v[tab] ? v : { ...v, [tab]: true })), [tab]);
+
 
   useEffect(() => {
-    const h = window.location.hash.slice(1);
-    const t = (Object.keys(HASH) as Tab[]).find((k) => HASH[k] && HASH[k] === h);
-    if (t) setTabState(t);
+    // Mở đúng tab theo #wager / #picture-bet, kể cả khi đổi địa chỉ lúc trang đang mở
+    const sync = () => {
+      const h = window.location.hash.slice(1);
+      const t = (Object.keys(HASH) as Tab[]).find((k) => HASH[k] === h) ?? "test";
+      setTabState(t);
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
   }, []);
 
   const setTab = (t: Tab) => {
@@ -55,7 +61,6 @@ export default function Trainer() {
         <button
           role="tab"
           aria-selected={tab === "wager"}
-          onPointerDown={() => void loadWager()}
           onClick={() => setTab("wager")}
         >
           Wager
@@ -63,16 +68,25 @@ export default function Trainer() {
         <button
           role="tab"
           aria-selected={tab === "picture"}
-          onPointerDown={() => void loadPicture()}
           onClick={() => setTab("picture")}
         >
           Picture bet
         </button>
       </div>
 
-      {tab === "test" && <TestView />}
-      {tab === "wager" && <WagerView />}
-      {tab === "picture" && <PictureView />}
+      <div className="tabpanel" hidden={tab !== "test"}>
+        <TestView active={tab === "test"} />
+      </div>
+      {visited.wager && (
+        <div className="tabpanel" hidden={tab !== "wager"}>
+          <WagerView />
+        </div>
+      )}
+      {visited.picture && (
+        <div className="tabpanel" hidden={tab !== "picture"}>
+          <PictureView />
+        </div>
+      )}
     </div>
   );
 }
@@ -115,7 +129,7 @@ function pickFact(set: TestSet, range: number, misses: Record<string, number>, l
   return f;
 }
 
-function TestView() {
+function TestView({ active }: { active: boolean }) {
   const [set, setSet] = useState<TestSet>("17");
   const [range, setRange] = useState(20);
   const [cur, setCur] = useState<Fact | null>(null);
@@ -134,7 +148,7 @@ function TestView() {
   const [touch, setTouch] = useState(false);
   const touchRef = useRef(false);
   const answered = result !== null;
-  useFitKeypad(true);
+  useFitKeypad(active);
 
   const next = useCallback(
     (s: TestSet = set, r: number = range, m: Record<string, number> = misses) => {

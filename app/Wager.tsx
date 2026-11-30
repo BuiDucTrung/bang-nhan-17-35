@@ -281,6 +281,9 @@ export default function Wager() {
           <span>Phía dealer</span>
           <span>Bánh xe ở bên phải →</span>
         </div>
+        <figcaption className="fig-cap">
+          <b>{bet.name}</b> · trả <b className="fig-gold">{bet.pay}</b>
+        </figcaption>
       </figure>
 
       <div className="wager-info" aria-live="polite">

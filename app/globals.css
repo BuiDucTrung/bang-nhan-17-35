@@ -153,7 +153,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 .brand { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; font-family: var(--f-display), sans-serif; font-weight: 800; font-size: 18px; }
 .chip.mini { width: 26px; height: 26px; font-size: 11px; border-width: 2px; }
 .chip.mini + .chip.mini { margin-left: -10px; }
-.lazy-loading { color: var(--muted); padding: 24px 0; text-align: center; margin: 0; }
 
 /* ================= Wager: minh hoạ các loại cược trên layout ================= */
 :root { --lo-red: #b3261e; --lo-black: #1d1f1e; --lo-out: #0f5a3c; --lo-line: #d7ddd9; --lo-hit: #f2c14e; --lo-chip-edge: #7a5208; }
@@ -217,4 +216,71 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
   .pic-seg { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
   .pic-seg button { padding: 8px 4px; font-size: 14px; white-space: nowrap; }
   .pic-seg button.wide { grid-column: span 2; }
+}
+
+/* ================= Trải nghiệm trên iPhone (dọc + ngang) ================= */
+[hidden] { display: none !important; }
+.fig-cap { font-size: 15px; font-variant-numeric: tabular-nums; color: var(--fg); padding-top: 2px; }
+.fig-cap b { font-weight: 800; }
+.fig-gold { color: var(--gold); }
+
+/* Điện thoại dọc: nút đủ lớn để bấm, hình layout ghim ở đầu màn hình khi cuộn qua các nút */
+@media (max-width: 520px) {
+  .tabs button { min-height: 40px; }
+  .seg-mode button { min-height: 40px; }
+  .seg-range button { min-height: 34px; }
+  .reset { min-height: 40px; padding-inline: 18px; }
+  .wager-seg button, .pic-seg button { min-height: 42px; }
+  .wager { display: grid; grid-template-areas: "fig" "groups" "info"; gap: 14px; }
+  .wager > .wager-groups { grid-area: groups; }
+  .wager > .wager-info { grid-area: info; }
+  .wager > .layout-fig {
+    grid-area: fig; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 3;
+    box-shadow: 0 6px 14px -10px rgba(0,0,0,.35); gap: 4px;
+  }
+  .layout-side { font-size: 11.5px; }
+  .pic-svg { max-height: 34vh; width: auto; max-width: 100%; margin: 0 auto; }
+  .pic-legend { gap: 2px 10px; font-size: 12px; }
+  .pic-legend .dot { width: 10px; height: 10px; }
+  .fig-cap { font-size: 14.5px; text-align: center; }
+}
+
+/* Điện thoại xoay ngang: tận dụng chiều rộng, không phải cuộn mới thấy bàn số / hình */
+@media (orientation: landscape) and (max-height: 500px) {
+  .wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; row-gap: 10px; align-items: center; padding-block: 8px 24px; }
+  .wrap > .topbar { grid-column: 1; min-height: 0; }
+  .wrap > .tabs { grid-column: 2; justify-self: end; }
+  .wrap > :not(.topbar):not(.tabs) { grid-column: 1 / -1; }
+  .tabs button { min-height: 40px; padding: 8px 18px; }
+  .seg button, .reset { min-height: 40px; }
+  .long { display: none; }
+
+  /* Test: câu hỏi bên trái, bàn số bên phải */
+  .test-view { display: flex; flex-direction: column; gap: 12px; }
+  .test-view .card { order: -1; }
+  .card {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+    grid-template-areas: "label pad" "q pad" "ans pad" "fb pad";
+    align-items: center; align-content: center; padding: 12px 18px; gap: 6px 28px;
+  }
+  .card > .mode-label { grid-area: label; }
+  .card > .q { grid-area: q; font-size: 54px; }
+  .card > .answer-row { grid-area: ans; }
+  .card > .feedback { grid-area: fb; min-height: 2.6em; font-size: 16px; }
+  .card > .keypad { grid-area: pad; max-width: none; gap: 8px; }
+  .keypad button { min-height: 44px; padding: 0; font-size: 22px; }
+  .is-touch .go { display: none; }
+  .is-touch .answer-row { max-width: 320px; }
+  #answer { font-size: 26px; padding: 6px 8px; }
+
+  /* Wager / Picture bet: hình bên trái (ghim lại), các nút bên phải */
+  .wager { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-areas: "fig groups" "fig info"; grid-template-rows: auto 1fr; gap: 12px 16px; align-items: start; }
+  .wager > .wager-groups { grid-area: groups; }
+  .wager > .wager-info { grid-area: info; }
+  .wager > .layout-fig { grid-area: fig; position: sticky; top: 8px; z-index: 3; gap: 4px; padding: 8px 10px; }
+  .pic-svg { max-height: calc(100vh - 150px); width: auto; max-width: 100%; margin: 0 auto; }
+  .wager-seg button, .pic-seg button { min-height: 40px; }
+  .wager-seg, .pic-seg { gap: 6px; }
+  .pic-legend { gap: 2px 10px; font-size: 12px; }
+  .layout-side { font-size: 11.5px; }
 }

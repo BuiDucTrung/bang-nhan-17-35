@@ -107,7 +107,7 @@ export default function PictureBets() {
 
   return (
     <section className="view wager">
-      <div>
+      <div className="wager-groups">
         <p className="wager-group">Chọn picture bet</p>
         <div className="seg pic-seg">
           {PICTURES.map((p) => (
@@ -166,6 +166,9 @@ export default function PictureBets() {
           <span>Phía dealer</span>
           <span>Bánh xe ở bên phải →</span>
         </div>
+        <figcaption className="fig-cap">
+          <b className="fig-gold">{sum}</b> = {counts.map(({ k, n }) => n * PAY[k]).join(" + ")}
+        </figcaption>
         <div className="pic-legend">
           {KINDS.map((k) => (
             <span key={k}>
