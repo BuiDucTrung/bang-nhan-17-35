@@ -7,18 +7,20 @@ import { useFitKeypad } from "./useFitKeypad";
 // Hai tab minh hoạ rất nhẹ nên gộp luôn vào trang: chuyển tab hiện ngay, không phải chờ tải
 import WagerView from "./Wager";
 import PictureView from "./PictureBets";
+import WheelView from "./Wheel";
+import ChipView from "./ChipConvert";
 
-type Tab = "test" | "wager" | "picture";
+type Tab = "test" | "wager" | "picture" | "wheel" | "chip";
 type TestSet = "17" | "35" | "both";
 type Result = { ok: boolean; fact: Fact; given: number } | null;
 
 const BEST_KEY = "best17-35";
-const HASH: Record<Tab, string> = { test: "", wager: "wager", picture: "picture-bet" };
+const HASH: Record<Tab, string> = { test: "", wager: "wager", picture: "picture-bet", wheel: "wheel", chip: "chip" };
 
 export default function Trainer() {
   const [tab, setTabState] = useState<Tab>("test");
   // Tab đã mở thì giữ lại (chỉ ẩn đi) để không mất kết quả đang làm khi chuyển qua lại
-  const [visited, setVisited] = useState<Record<Tab, boolean>>({ test: true, wager: false, picture: false });
+  const [visited, setVisited] = useState<Record<Tab, boolean>>({ test: true, wager: false, picture: false, wheel: false, chip: false });
   useEffect(() => setVisited((v) => (v[tab] ? v : { ...v, [tab]: true })), [tab]);
 
 
@@ -65,12 +67,14 @@ export default function Trainer() {
         >
           Wager
         </button>
-        <button
-          role="tab"
-          aria-selected={tab === "picture"}
-          onClick={() => setTab("picture")}
-        >
-          Picture bet
+        <button role="tab" aria-selected={tab === "picture"} onClick={() => setTab("picture")}>
+          Picture<span className="long"> bet</span>
+        </button>
+        <button role="tab" aria-selected={tab === "wheel"} onClick={() => setTab("wheel")}>
+          Wheel
+        </button>
+        <button role="tab" aria-selected={tab === "chip"} onClick={() => setTab("chip")}>
+          <span className="long">Đổi </span>Chip
         </button>
       </div>
 
@@ -85,6 +89,16 @@ export default function Trainer() {
       {visited.picture && (
         <div className="tabpanel" hidden={tab !== "picture"}>
           <PictureView />
+        </div>
+      )}
+      {visited.wheel && (
+        <div className="tabpanel" hidden={tab !== "wheel"}>
+          <WheelView />
+        </div>
+      )}
+      {visited.chip && (
+        <div className="tabpanel" hidden={tab !== "chip"}>
+          <ChipView />
         </div>
       )}
     </div>
