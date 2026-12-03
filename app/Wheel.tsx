@@ -248,12 +248,51 @@ function NumberPad({
   marks,
   disabled,
   onPick,
+  layout = false,
+  center,
 }: {
   picked: number[];
   marks: Record<number, "ok" | "bad" | "miss">;
   disabled: boolean;
   onPick: (n: number) => void;
+  /** Xếp số giống layout trên bàn, nhìn từ phía dealer (0 bên phải, hàng 1-4-7…34 ở trên) */
+  layout?: boolean;
+  /** số đang được hỏi, tô viền vàng trên layout */
+  center?: number;
 }) {
+  if (layout) {
+    return (
+      <div className="npad-wrap">
+        <div className="layout-side">Phía khách</div>
+        <div className="npad npad-layout" role="group" aria-label="Chọn số trên layout">
+          {Array.from({ length: 37 }, (_, n) => n).map((n) => {
+            const col = n === 0 ? 13 : 12 - (Math.ceil(n / 3) - 1);
+            const row = n === 0 ? "1 / span 3" : String(n % 3 === 1 ? 1 : n % 3 === 2 ? 2 : 3);
+            return (
+              <button
+                key={n}
+                type="button"
+                style={{ gridColumn: col, gridRow: row }}
+                className={`npad-b ${n === 0 ? "nb-green" : isRed(n) ? "nb-red" : "nb-black"}${
+                  picked.includes(n) ? " nb-picked" : ""
+                }${marks[n] ? ` nb-${marks[n]}` : ""}${n === center ? " nb-center" : ""}`}
+                aria-pressed={picked.includes(n)}
+                aria-label={n === center ? `${n} (số đang hỏi)` : String(n)}
+                disabled={disabled}
+                onClick={() => onPick(n)}
+              >
+                {n}
+              </button>
+            );
+          })}
+        </div>
+        <div className="layout-side bottom">
+          <span>Phía dealer</span>
+          <span>Bánh xe ở bên phải →</span>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="npad" role="group" aria-label="Chọn số">
       {Array.from({ length: 37 }, (_, n) => n).map((n) => (
@@ -474,7 +513,7 @@ function NeighQuiz() {
             </>
           )}
         </div>
-        <NumberPad picked={picked} marks={marks} disabled={done} onPick={choose} />
+        <NumberPad picked={picked} marks={marks} disabled={done} onPick={choose} layout center={n} />
         <button type="button" className="qnext" onClick={next} disabled={!done}>
           Câu tiếp theo →
         </button>
