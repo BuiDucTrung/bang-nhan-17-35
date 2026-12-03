@@ -445,3 +445,18 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
   .wheel-modes button { min-height: 38px; padding-block: 6px; }
 }
 @media (max-width: 400px) { .qcard { padding-inline: 10px; } }
+
+/* Phạm vi luyện hàng xóm */
+.neigh-scope { gap: 6px; }
+.neigh-seq { margin: 4px 0 0; font-variant-numeric: tabular-nums; line-height: 1.6; }
+@media (max-width: 520px) {
+  .neigh-scope { display: grid; grid-template-columns: .8fr 1fr 1fr; gap: 4px; }
+  .neigh-scope button { min-height: 40px; padding: 6px 2px; font-size: 12.5px; line-height: 1.2; }
+  .quiz > .neigh-scope { order: 1; }
+  .quiz > .neigh-ref { order: 3; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .quiz > .neigh-scope { order: 1; }
+  .quiz > .neigh-ref { order: 3; }
+  .neigh-scope button { min-height: 38px; padding-block: 6px; }
+}

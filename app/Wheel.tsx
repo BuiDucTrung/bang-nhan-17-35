@@ -385,18 +385,50 @@ function NextQuiz() {
 }
 
 /* --- Hàng xóm --- */
+type Scope = "all" | "right" | "left";
+// Nửa phải: theo chiều kim đồng hồ từ 0 tới 23 (18 số). Nửa trái: từ 10 tới 26 (19 số).
+const HALF_RIGHT = WHEEL.slice(0, WHEEL.indexOf(23) + 1);
+const HALF_LEFT = WHEEL.slice(WHEEL.indexOf(10));
+const SCOPES: { key: Scope; label: string; pool: number[]; seqText: string }[] = [
+  { key: "all", label: "Cả bánh xe", pool: WHEEL, seqText: WHEEL.join(" · ") },
+  { key: "right", label: "Nửa phải (0 → 23)", pool: HALF_RIGHT, seqText: HALF_RIGHT.join(" · ") },
+  { key: "left", label: "Nửa trái (10 → 26)", pool: HALF_LEFT, seqText: HALF_LEFT.join(" · ") },
+];
+
 function NeighQuiz() {
   const [score, add, reset] = useScore();
-  const [n, setN] = useState(() => rand(WHEEL));
+  const [scope, setScope] = useState<Scope>("all");
+  const pool = SCOPES.find((x) => x.key === scope)!.pool;
+  // Bốc lần lượt hết các số trong phạm vi (không lặp) rồi mới xáo lại lượt mới
+  const [bag, setBag] = useState<number[]>(() => shuffle(WHEEL));
+  const [n, setN] = useState<number>(() => bag[0]);
+  const [round, setRound] = useState(1);
   const [picked, setPicked] = useState<number[]>([]);
   const [done, setDone] = useState(false);
+  const [showSeq, setShowSeq] = useState(false);
   const seq = neighbours(n, 2);
   const answer = seq.filter((x) => x !== n);
   const good = done && picked.every((p) => answer.includes(p));
+  const pos = pool.length - bag.length + 1;
+
+  const start = (sc: Scope) => {
+    const nb = shuffle(SCOPES.find((x) => x.key === sc)!.pool);
+    setScope(sc);
+    setBag(nb);
+    setN(nb[0]);
+    setRound(1);
+    setPicked([]);
+    setDone(false);
+  };
   const next = () => {
-    let m = rand(WHEEL);
-    while (m === n) m = rand(WHEEL);
-    setN(m);
+    let rest = bag.slice(1);
+    if (rest.length === 0) {
+      rest = shuffle(pool);
+      if (rest[0] === n && rest.length > 1) rest.push(rest.shift()!);
+      setRound((r) => r + 1);
+    }
+    setBag(rest);
+    setN(rest[0]);
     setPicked([]);
     setDone(false);
   };
@@ -414,13 +446,25 @@ function NeighQuiz() {
     answer.forEach((a) => (marks[a] = picked.includes(a) ? "ok" : "miss"));
     picked.filter((p) => !answer.includes(p)).forEach((p) => (marks[p] = "bad"));
   }
+  const cur = SCOPES.find((x) => x.key === scope)!;
   return (
     <div className="quiz">
-      <ScoreBar s={score} onReset={() => { reset(); next(); }} />
+      <div className="seg neigh-scope" role="group" aria-label="Phạm vi luyện hàng xóm">
+        {SCOPES.map((x) => (
+          <button key={x.key} aria-pressed={scope === x.key} onClick={() => { start(x.key); reset(); }}>
+            {x.label}
+          </button>
+        ))}
+      </div>
+      <ScoreBar s={score} onReset={() => { reset(); start(scope); }} />
       <div className="qcard">
         <p className="qtext">
           Chọn <b>4 hàng xóm</b> của số <span className={`qnum ${n === 0 ? "nb-green" : isRed(n) ? "nb-red" : "nb-black"}`}>{n}</span>{" "}
-          trên bánh xe: 2 số bên trái và 2 số bên phải. <span className="qhint">Đã chọn {picked.length}/4</span>
+          trên bánh xe: 2 số bên trái và 2 số bên phải.{" "}
+          <span className="qhint">
+            Đã chọn {picked.length}/4 · Số {pos}/{pool.length}
+            {round > 1 ? ` · lượt ${round}` : ""}
+          </span>
         </p>
         <div className="qfb" aria-live="polite">
           {done && (
@@ -434,6 +478,22 @@ function NeighQuiz() {
         <button type="button" className="qnext" onClick={next} disabled={!done}>
           Câu tiếp theo →
         </button>
+      </div>
+      <div className="wager-info neigh-ref">
+        <button type="button" className="chip-tbl-btn" aria-expanded={showSeq} onClick={() => setShowSeq((v) => !v)}>
+          {showSeq ? "Ẩn" : "Xem"} dãy số {scope === "all" ? "cả bánh xe" : scope === "right" ? "nửa phải" : "nửa trái"}
+        </button>
+        {showSeq && (
+          <p className="neigh-seq">
+            {cur.seqText}
+            {scope !== "all" && (
+              <span className="wcover">
+                {" "}
+                (hàng xóm của số ở hai đầu có thể nằm ở nửa bên kia: {scope === "right" ? "26, 3 bên trái số 0 · 10, 5 bên phải số 23" : "23, 8 bên trái số 10 · 0, 32 bên phải số 26"})
+              </span>
+            )}
+          </p>
+        )}
       </div>
     </div>
   );
