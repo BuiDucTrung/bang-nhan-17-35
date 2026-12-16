@@ -228,7 +228,6 @@ export default function ChipConvert() {
               <li><b>4 chip = 1 triệu.</b> Tiền → chip: lấy số triệu × 4. Ví dụ 15 triệu × 4 = 60 chip.</li>
               <li>Chip → tiền: lấy số chip ÷ 4 ra số triệu. Ví dụ 125 chip ÷ 4 = 31 dư 1 → 31 triệu + 250 nghìn = 31.250.000đ.</li>
               <li>Phần dư: dư 1 chip = 250 nghìn · dư 2 chip = 500 nghìn · dư 3 chip = 750 nghìn.</li>
-              <li>Mẹo nhẩm nhanh: 40 chip = 10 triệu · 100 chip = 25 triệu · 400 chip = 100 triệu.</li>
             </ul>
             <table className="chip-table">
               <thead>

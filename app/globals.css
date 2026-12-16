@@ -317,7 +317,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 .sec-list b { font-weight: 700; white-space: nowrap; }
 .lo-faded { opacity: .35; }
 .chip-x2 { fill: #f2c14e; font: 800 15px var(--f-body), sans-serif; stroke: #111; stroke-width: 3px; paint-order: stroke; }
-.wtips ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
 .seq { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 .seq-n { min-width: 34px; height: 34px; border-radius: 50%; display: inline-grid; place-items: center; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; font-size: 15px; }
 .seq-mid { box-shadow: 0 0 0 3px var(--gold); }
@@ -402,7 +401,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
   .wheel-learn { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   .wheel-box { position: sticky; top: 8px; }
   .wheel-svg { height: min(calc(100vh - 40px), 420px); width: auto; aspect-ratio: 1 / 1; max-width: 100%; }
-  .wheel-learn > .sec-fig, .wheel-learn > .wtips { grid-column: 1 / -1; }
+  .wheel-learn > .sec-fig { grid-column: 1 / -1; }
   .qcard { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-areas: "t pad" "fb pad" "n pad"; align-items: center; column-gap: 18px; }
   .qcard > .qtext { grid-area: t; }
   .qcard > .qfb { grid-area: fb; }

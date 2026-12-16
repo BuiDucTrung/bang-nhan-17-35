@@ -799,16 +799,6 @@ function Learn() {
         )}
       </div>
       {section && <SectionLayout section={section} />}
-
-      <div className="wager-info wtips">
-        <b>Mẹo nhớ bánh xe</b>
-        <ul>
-          <li>Học theo từng vùng thay vì cả 37 số: Voisins (22 → 25) · Orphelins (17-34-6) · Tiers (27 → 33) · Orphelins (1-20-14-31-9).</li>
-          <li>Sau số 0, màu đỏ và đen xen kẽ nhau suốt vòng: 32 đỏ, 15 đen, 19 đỏ…</li>
-          <li>Jeu 0 là 7 số sát số 0: 12-35-3-26-0-32-15, đặt 4 chip.</li>
-          <li>Số chip cần nhớ: Voisins 9 · Tiers 6 · Orphelins 5 · Jeu 0 4.</li>
-        </ul>
-      </div>
     </div>
   );
 }
