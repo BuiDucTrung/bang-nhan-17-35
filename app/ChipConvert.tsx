@@ -67,7 +67,6 @@ export default function ChipConvert() {
   const [input, setInput] = useState("");
   const [result, setResult] = useState<{ ok: boolean; given: number } | null>(null);
   const [score, setScore] = useState<Score>({ ok: 0, bad: 0, streak: 0, best: 0 });
-  const [showTable, setShowTable] = useState(false);
   const pressRef = useRef<((k: string) => void) | null>(null);
 
   useEffect(() => setQ(makeQ("mix", 1)), []);
@@ -218,32 +217,6 @@ export default function ChipConvert() {
         </div>
       </div>
 
-      <div className="wager-info">
-        <button type="button" className="chip-tbl-btn" aria-expanded={showTable} onClick={() => setShowTable((v) => !v)}>
-          {showTable ? "Ẩn" : "Xem"} cách tính và bảng tra nhanh
-        </button>
-        {showTable && (
-          <>
-            <ul className="chip-rules">
-              <li><b>4 chip = 1 triệu.</b> Tiền → chip: lấy số triệu × 4. Ví dụ 15 triệu × 4 = 60 chip.</li>
-              <li>Chip → tiền: lấy số chip ÷ 4 ra số triệu. Ví dụ 125 chip ÷ 4 = 31 dư 1 → 31 triệu + 250 nghìn = 31.250.000đ.</li>
-              <li>Phần dư: dư 1 chip = 250 nghìn · dư 2 chip = 500 nghìn · dư 3 chip = 750 nghìn.</li>
-            </ul>
-            <table className="chip-table">
-              <thead>
-                <tr><th>Chip 250k</th><th>Tiền</th><th>Chip 250k</th><th>Tiền</th></tr>
-              </thead>
-              <tbody>
-                {[[1, 20], [2, 40], [3, 60], [4, 80], [8, 100], [10, 120], [12, 200], [16, 400]].map(([a, b]) => (
-                  <tr key={a}>
-                    <td>{a}</td><td>{fmt(a * CHIP)}</td><td>{b}</td><td>{fmt(b * CHIP)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
-        )}
-      </div>
     </section>
   );
 }

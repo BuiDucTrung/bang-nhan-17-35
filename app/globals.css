@@ -370,12 +370,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 .chip-keypad .ck-zero { grid-column: span 3; }
 .chip-card .feedback { min-height: 2.6em; }
 .m-short { display: none; }
-.chip-tbl-btn { font: 700 15px var(--f-body), sans-serif; background: none; border: 0; color: var(--felt); padding: 6px 0; min-height: 40px; cursor: pointer; text-align: left; }
-@media (prefers-color-scheme: dark) { .chip-tbl-btn { color: var(--gold); } }
-.chip-rules { margin: 4px 0 10px; padding-left: 18px; display: grid; gap: 4px; }
-.chip-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14.5px; }
-.chip-table th, .chip-table td { border: 1px solid var(--line); padding: 5px 6px; text-align: right; }
-.chip-table th { background: var(--soft); text-align: center; font-size: 12.5px; }
 
 @media (max-width: 520px) {
   .tabs button { font-size: 13px; padding: 8px 0; }
@@ -385,7 +379,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
   .quiz > .qscore { order: 2; }
   .quiz { display: flex; flex-direction: column; }
   .chip-view { display: flex; flex-direction: column; gap: 12px; }
-  .chip-view > .chip-card { order: 1; } .chip-view > .qscore { order: 2; } .chip-view > .wager-info { order: 3; }
+  .chip-view > .chip-card { order: 1; } .chip-view > .qscore { order: 2; }
   .chip-dir { display: grid; grid-template-columns: .8fr 1fr 1fr; }
   .chip-level { display: grid; grid-template-columns: repeat(3, 1fr); }
   .chip-dir button, .chip-level button { min-height: 40px; padding: 8px 4px; font-size: 13.5px; }
