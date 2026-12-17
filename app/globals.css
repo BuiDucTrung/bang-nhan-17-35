@@ -504,9 +504,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 .bl-kinds { gap: 6px; }
 @media (max-width: 520px) {
   .bl-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .bl-kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-  .bl-outopts { grid-template-columns: repeat(3, 1fr); }
-  .bl-outopts button { font-size: 13px; padding: 8px 2px; }
+  .bl-kinds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
   .bl-kinds button { padding: 7px 2px; font-size: 12.5px; }
   .bl-ask { font-size: 16px; }
   .bl-fig { padding: 6px; margin-inline: -6px; }
@@ -520,9 +518,4 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 .side-pick button { padding: 6px 12px; font-size: 13px; }
 @media (max-width: 520px) { .bl-toolbar .side-pick { width: auto; } .bl-toolbar .side-pick button { flex: none; } }
 .bl-checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-.bl-label { font-size: 19px; }
-.bl-outopts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.bl-outopts button { font: 600 14px var(--f-body), sans-serif; min-height: 44px; padding: 8px 4px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); cursor: pointer; }
-.bl-outopts button:disabled { cursor: default; opacity: .45; }
-.bl-outopts button.bo-ok { opacity: 1; border-color: var(--ok); box-shadow: 0 0 0 2px var(--ok); }
-.bl-outopts button.bo-bad { opacity: 1; border-color: var(--bad); box-shadow: 0 0 0 2px var(--bad); }
+.bl-outside { fill-opacity: .85; }
