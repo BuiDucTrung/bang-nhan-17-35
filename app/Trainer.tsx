@@ -10,7 +10,6 @@ import PictureView from "./PictureBets";
 import WheelView from "./Wheel";
 import ChipView from "./ChipConvert";
 import BlindView from "./BlindLayout";
-import { SidePicker } from "./tableSide";
 
 type Tab = "test" | "wager" | "picture" | "wheel" | "chip" | "blind";
 type TestSet = "17" | "35" | "both";
@@ -56,7 +55,6 @@ export default function Trainer() {
           <span className="chip c35 mini">35</span>
           rolexnomistake
         </span>
-        <SidePicker />
       </div>
 
       <div className="tabs" role="tablist">

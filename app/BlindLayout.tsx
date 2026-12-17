@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isRed } from "./roulette";
 import { ScoreBar, useScore } from "./Wheel";
-import { LayoutFooter, Mirror, useSide } from "./tableSide";
+import { LayoutFooter, Mirror, SidePicker, useSide } from "./tableSide";
 
 /* Layout mù: lưới layout roulette không in số, nhìn từ phía dealer
    (giống tab Wheel: số 0 bên phải, hàng 1-4-7…34 ở phía khách, hàng 3-6-9…36 ở phía dealer). */
@@ -533,6 +533,7 @@ export default function BlindLayout() {
             </button>
           ))}
         </div>
+        <SidePicker />
         <label className="bl-colors">
           <input type="checkbox" checked={colors} onChange={(e) => setColors(e.target.checked)} /> Hiện màu đỏ/đen
         </label>
