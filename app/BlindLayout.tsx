@@ -5,40 +5,116 @@ import { isRed } from "./roulette";
 import { ScoreBar, useScore } from "./Wheel";
 import { LayoutFooter, Mirror, SidePicker, useSide } from "./tableSide";
 
-/* Layout mù: lưới layout roulette không in số, nhìn từ phía dealer
-   (giống tab Wheel: số 0 bên phải, hàng 1-4-7…34 ở phía khách, hàng 3-6-9…36 ở phía dealer). */
+/* Layout mù: layout roulette không in số, không in chữ, nhìn từ phía dealer.
+   Bàn tay phải: số 0 bên phải, 3 ô "2 to 1" bên trái; hàng 1:1 và hàng Dozen ở phía khách;
+   hàng 1-4-7…34 sát ô Dozen, hàng 3-6-9…36 sát dealer. Bàn tay trái: lật gương. */
 
 type Mode = "find" | "read" | "bet";
-const MODES: { key: Mode; label: string; short: string }[] = [
-  { key: "find", label: "Tìm số", short: "Tìm số" },
-  { key: "read", label: "Đọc số", short: "Đọc số" },
-  { key: "bet", label: "Đặt cược", short: "Đặt cược" },
+const MODES: { key: Mode; label: string }[] = [
+  { key: "find", label: "Tìm số" },
+  { key: "read", label: "Đọc số" },
+  { key: "bet", label: "Đặt cược" },
 ];
 
 /* ---------- Hình học layout (đơn vị của viewBox) ---------- */
 const W = 46,
   H = 62,
   X0 = 6,
-  Y0 = 24, // chừa chỗ phía trên để bấm vào mép ngoài (street, six line)
+  COLW = 54, // ô 2 to 1
+  XL = X0 + COLW, // mép trái dãy số
+  OH = 44, // cao ô cược ngoài
+  EY = 6, // hàng 1:1
+  DY = EY + OH, // hàng Dozen
+  GY = DY + OH, // mép trên dãy số
   ZW = 54,
-  ZX = X0 + 12 * W,
+  ZX = XL + 12 * W,
   VW = ZX + ZW + 6,
-  VH = Y0 + 3 * H + 8;
+  VH = GY + 3 * H + 8;
 
 const colOf = (n: number) => Math.ceil(n / 3) - 1; // 0..11
-const rowOf = (n: number) => (n % 3 === 1 ? 0 : n % 3 === 2 ? 1 : 2); // 0 = phía khách
-const cellX = (n: number) => X0 + (11 - colOf(n)) * W;
-const cellY = (n: number) => Y0 + rowOf(n) * H;
+const rowOf = (n: number) => (n % 3 === 1 ? 0 : n % 3 === 2 ? 1 : 2); // 0 = sát ô Dozen
+const cellX = (n: number) => XL + (11 - colOf(n)) * W;
+const cellY = (n: number) => GY + rowOf(n) * H;
+const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
-type Kind = "straight" | "split" | "street" | "corner" | "line";
-type Bet = { key: string; kind: Kind; nums: number[]; x: number; y: number };
+/* ---------- Ô cược ngoài ---------- */
+type OutKind = "column" | "dozen" | "even";
+type Out = { id: string; kind: OutKind; name: string; nums: number[]; x: number; y: number; w: number; h: number; tone?: "red" | "black" };
+
+const OUTS: Out[] = [
+  ...[0, 1, 2].map((r) => ({
+    id: `c${r + 1}`,
+    kind: "column" as const,
+    name: `Cột ${r + 1} (2 to 1)`,
+    nums: range(1, 36).filter((n) => rowOf(n) === r),
+    x: X0,
+    y: GY + r * H,
+    w: COLW,
+    h: H,
+  })),
+  ...["1st 12", "2nd 12", "3rd 12"].map((name, i) => ({
+    id: `d${i + 1}`,
+    kind: "dozen" as const,
+    name,
+    nums: range(12 * i + 1, 12 * i + 12),
+    x: XL + (8 - 4 * i) * W,
+    y: DY,
+    w: 4 * W,
+    h: OH,
+  })),
+  ...(
+    [
+      ["1-18", "1–18 (nhỏ)", range(1, 18)],
+      ["even", "Even (chẵn)", range(1, 36).filter((n) => n % 2 === 0)],
+      ["red", "Red (đỏ)", range(1, 36).filter(isRed)],
+      ["black", "Black (đen)", range(1, 36).filter((n) => !isRed(n))],
+      ["odd", "Odd (lẻ)", range(1, 36).filter((n) => n % 2 === 1)],
+      ["19-36", "19–36 (lớn)", range(19, 36)],
+    ] as [string, string, number[]][]
+  ).map(([id, name, nums], i) => ({
+    id,
+    kind: "even" as const,
+    name,
+    nums,
+    x: XL + (10 - 2 * i) * W,
+    y: EY,
+    w: 2 * W,
+    h: OH,
+    tone: id === "red" ? ("red" as const) : id === "black" ? ("black" as const) : undefined,
+  })),
+];
+const OUT_BY_ID = Object.fromEntries(OUTS.map((o) => [o.id, o])) as Record<string, Out>;
+const OUT_PAY: Record<OutKind, string> = { column: "trả 2:1", dozen: "trả 2:1", even: "trả 1:1" };
+
+/* Một "chỗ" trên layout: một ô số hoặc một ô cược ngoài */
+type Spot = string; // "n17" | "o:d2"
+const numSpot = (n: number): Spot => `n${n}`;
+const outSpot = (id: string): Spot => `o:${id}`;
+const spotName = (s: Spot) => (s.startsWith("o:") ? OUT_BY_ID[s.slice(2)].name : `số ${s.slice(1)}`);
+
+/* ---------- Các vị trí đặt cược ---------- */
+type Kind = "straight" | "split" | "street" | "corner" | "line" | OutKind;
+type Bet = { key: string; kind: Kind; nums: number[]; x: number; y: number; out?: string };
 
 const KIND_VI: Record<Kind, string> = {
-  straight: "Thẳng (straight)",
-  split: "Đôi (split)",
-  street: "Hàng 3 số (street)",
-  corner: "Góc (corner)",
-  line: "6 số (six line)",
+  straight: "Thẳng (straight) · trả 35:1",
+  split: "Đôi (split) · trả 17:1",
+  street: "Hàng 3 số (street) · trả 11:1",
+  corner: "Góc (corner) · trả 8:1",
+  line: "6 số (six line) · trả 5:1",
+  column: "Cột (column) · trả 2:1",
+  dozen: "Tá (dozen) · trả 2:1",
+  even: "Cửa 1:1",
+};
+const KIND_BTN: Record<Kind, string> = {
+  straight: "Thẳng",
+  split: "Đôi",
+  street: "Hàng 3",
+  corner: "Góc",
+  line: "6 số",
+  column: "Cột",
+  dozen: "Tá",
+  even: "1:1",
 };
 
 function mk(kind: Kind, nums: number[], x: number, y: number): Bet {
@@ -46,9 +122,9 @@ function mk(kind: Kind, nums: number[], x: number, y: number): Bet {
   return { key: `${kind}:${s.join("-")}`, kind, nums: s, x, y };
 }
 
-/** Mọi vị trí đặt cược trong (trừ các cược ghép với số 0) */
-const BETS: Bet[] = (() => {
-  const out: Bet[] = [mk("straight", [0], ZX + ZW / 2, Y0 + 1.5 * H)];
+/** Cược trong trên dãy số (trừ các cược ghép với số 0) */
+const GRID_BETS: Bet[] = (() => {
+  const out: Bet[] = [mk("straight", [0], ZX + ZW / 2, GY + 1.5 * H)];
   for (let n = 1; n <= 36; n++) {
     const x = cellX(n),
       y = cellY(n),
@@ -61,11 +137,13 @@ const BETS: Bet[] = (() => {
   }
   for (let c = 0; c < 12; c++) {
     const a = 3 * c + 1;
-    out.push(mk("street", [a, a + 1, a + 2], cellX(a) + W / 2, Y0));
-    if (c < 11) out.push(mk("line", [a, a + 1, a + 2, a + 3, a + 4, a + 5], cellX(a), Y0));
+    out.push(mk("street", [a, a + 1, a + 2], cellX(a) + W / 2, GY));
+    if (c < 11) out.push(mk("line", [a, a + 1, a + 2, a + 3, a + 4, a + 5], cellX(a), GY));
   }
   return out;
 })();
+const OUT_BETS: Bet[] = OUTS.map((o) => ({ key: `out:${o.id}`, kind: o.kind, nums: o.nums, x: o.x + o.w / 2, y: o.y + o.h / 2, out: o.id }));
+const BETS = [...GRID_BETS, ...OUT_BETS];
 
 export function betName(b: Bet) {
   const n = b.nums;
@@ -80,9 +158,12 @@ export function betName(b: Bet) {
       return `Corner ${n.join("–")}`;
     case "line":
       return `Six line ${n[0]}–${n[5]}`;
+    default:
+      return OUT_BY_ID[b.out!].name;
   }
 }
 
+/* ---------- Tiện ích ---------- */
 const rand = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 function shuffle<T>(a: T[]) {
   const b = [...a];
@@ -92,14 +173,20 @@ function shuffle<T>(a: T[]) {
   }
   return b;
 }
-const ALL = Array.from({ length: 37 }, (_, i) => i);
+const NUM_SPOTS = range(0, 36).map(numSpot);
+const OUT_SPOTS = OUTS.map((o) => outSpot(o.id));
 
-function describe(n: number) {
+function describe(s: Spot) {
+  if (s.startsWith("o:")) {
+    const o = OUT_BY_ID[s.slice(2)];
+    const nums =
+      o.kind === "column" ? `${o.nums[0]}, ${o.nums[1]}, ${o.nums[2]} … ${o.nums[11]}` : o.kind === "dozen" ? `${o.nums[0]}–${o.nums[11]}` : "18 số";
+    return `${o.name} · ${nums} · ${OUT_PAY[o.kind]}`;
+  }
+  const n = Number(s.slice(1));
   if (n === 0) return "0 · xanh";
-  const color = isRed(n) ? "đỏ" : "đen";
   const col = n % 3 === 1 ? 1 : n % 3 === 2 ? 2 : 3;
-  const doz = Math.ceil(n / 12);
-  return `${n} · ${color} · ${n % 2 ? "lẻ" : "chẵn"} · ${n <= 18 ? "1–18" : "19–36"} · cột ${col} · tá ${doz}`;
+  return `${n} · ${isRed(n) ? "đỏ" : "đen"} · ${n % 2 ? "lẻ" : "chẵn"} · ${n <= 18 ? "1–18" : "19–36"} · cột ${col} · tá ${Math.ceil(n / 12)}`;
 }
 
 /** Bốc lần lượt không lặp cho đến khi hết túi rồi xáo lại */
@@ -119,7 +206,6 @@ function useBag<T>(items: T[]) {
   );
 }
 
-/** Đồng hồ từng câu */
 function useStopwatch() {
   const t0 = useRef(0);
   return { start: () => (t0.current = performance.now()), stop: () => (performance.now() - t0.current) / 1000 };
@@ -128,30 +214,42 @@ const sec = (s: number) => s.toFixed(1).replace(".", ",");
 
 /* ---------- Bàn layout mù ---------- */
 
-type CellMark = "ok" | "bad" | "ask";
+type Mark = "ok" | "bad" | "ask";
+
+/** Toạ độ trên layout (đã bỏ lật gương) → ô số hoặc ô cược ngoài */
+function spotAt(x: number, y: number): Spot | null {
+  if (x >= ZX && x <= ZX + ZW && y >= GY && y <= GY + 3 * H) return numSpot(0);
+  if (x >= XL && x < ZX && y >= GY && y < GY + 3 * H) {
+    const c = 11 - Math.floor((x - XL) / W);
+    const r = Math.floor((y - GY) / H);
+    return numSpot(3 * c + r + 1);
+  }
+  const o = OUTS.find((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+  return o ? outSpot(o.id) : null;
+}
 
 function BlindBoard({
   colors,
   marks,
   reveal,
   chips,
-  onCell,
+  onSpot,
   onPoint,
   label,
 }: {
   colors: boolean;
-  marks: Record<number, CellMark>;
-  /** các ô được hiện số (sau khi trả lời) */
-  reveal: number[];
+  marks: Record<Spot, Mark>;
+  /** các chỗ được hiện số / chữ (sau khi trả lời) */
+  reveal: Spot[];
   chips?: { x: number; y: number; tone: "pick" | "ok" | "bad" | "ans" }[];
-  onCell?: (n: number) => void;
+  onSpot?: (s: Spot) => void;
   onPoint?: (x: number, y: number) => void;
   label: string;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const left = useSide() === "left";
   const shown = new Set(reveal);
-  const clickable = !!(onCell || onPoint);
+  const clickable = !!(onSpot || onPoint);
 
   const handle = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!clickable) return;
@@ -162,14 +260,13 @@ function BlindBoard({
     const p = pt.matrixTransform(svg.getScreenCTM()!.inverse());
     if (left) p.x = VW - p.x; // bàn tay trái: layout lật gương
     if (onPoint) return onPoint(p.x, p.y);
-    if (p.x >= ZX && p.x <= ZX + ZW && p.y >= Y0 && p.y <= Y0 + 3 * H) return onCell!(0);
-    const c = 11 - Math.floor((p.x - X0) / W);
-    const r = Math.floor((p.y - Y0) / H);
-    if (c < 0 || c > 11 || r < 0 || r > 2) return;
-    onCell!(3 * c + r + 1);
+    const s = spotAt(p.x, p.y);
+    if (s) onSpot!(s);
   };
 
   const fill = (n: number) => (!colors ? "bl-cell" : n === 0 ? "bl-cell bl-green" : isRed(n) ? "bl-cell bl-red" : "bl-cell bl-black");
+  const mark = (s: Spot, x: number, y: number, w: number, h: number, rx = 4) =>
+    marks[s] ? <rect x={x + 3} y={y + 3} width={w - 6} height={h - 6} rx={rx} className={`bl-mark bl-${marks[s]}`} /> : null;
 
   return (
     <figure className="layout-fig bl-fig">
@@ -183,80 +280,100 @@ function BlindBoard({
         onPointerUp={handle}
       >
         <Mirror width={VW}>
-        <rect x={ZX} y={Y0} width={ZW} height={3 * H} rx={8} className={fill(0)} />
-        {marks[0] && <rect x={ZX + 3} y={Y0 + 3} width={ZW - 6} height={3 * H - 6} rx={6} className={`bl-mark bl-${marks[0]}`} />}
-        {shown.has(0) && (
-          <text x={ZX + ZW / 2} y={Y0 + 1.5 * H + 7} className="lo-num">
-            0
-          </text>
-        )}
-        {Array.from({ length: 36 }, (_, i) => i + 1).map((n) => (
-          <g key={n}>
-            <rect x={cellX(n)} y={cellY(n)} width={W} height={H} className={fill(n)} />
-            {marks[n] && <rect x={cellX(n) + 3} y={cellY(n) + 3} width={W - 6} height={H - 6} rx={4} className={`bl-mark bl-${marks[n]}`} />}
-            {shown.has(n) && (
-              <text x={cellX(n) + W / 2} y={cellY(n) + H / 2 + 7} className="lo-num">
-                {n}
-              </text>
-            )}
-          </g>
-        ))}
-        <line x1={X0} y1={Y0} x2={ZX} y2={Y0} className="bl-edge" />
-        {chips?.map((c, i) => (
-          <g key={i} className={`bl-chip bl-chip-${c.tone}`}>
-            <circle cx={c.x} cy={c.y} r={11} />
-            <circle cx={c.x} cy={c.y} r={6} className="bl-chip-in" />
-          </g>
-        ))}
-      </Mirror>
+          {OUTS.map((o) => {
+            const s = outSpot(o.id);
+            return (
+              <g key={o.id}>
+                <rect x={o.x} y={o.y} width={o.w} height={o.h} className={`bl-cell${colors && o.tone ? ` bl-${o.tone}` : ""}`} />
+                {mark(s, o.x, o.y, o.w, o.h)}
+                {shown.has(s) && (
+                  <text x={o.x + o.w / 2} y={o.y + o.h / 2 + 6} className="lo-label bl-label">
+                    {o.kind === "column" ? "2:1" : o.name.split(" (")[0]}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+          <rect x={ZX} y={GY} width={ZW} height={3 * H} rx={8} className={fill(0)} />
+          {mark(numSpot(0), ZX, GY, ZW, 3 * H, 6)}
+          {shown.has(numSpot(0)) && (
+            <text x={ZX + ZW / 2} y={GY + 1.5 * H + 7} className="lo-num">
+              0
+            </text>
+          )}
+          {range(1, 36).map((n) => (
+            <g key={n}>
+              <rect x={cellX(n)} y={cellY(n)} width={W} height={H} className={fill(n)} />
+              {mark(numSpot(n), cellX(n), cellY(n), W, H)}
+              {shown.has(numSpot(n)) && (
+                <text x={cellX(n) + W / 2} y={cellY(n) + H / 2 + 7} className="lo-num">
+                  {n}
+                </text>
+              )}
+            </g>
+          ))}
+          <line x1={XL} y1={GY} x2={ZX} y2={GY} className="bl-edge" />
+          {chips?.map((c, i) => (
+            <g key={i} className={`bl-chip bl-chip-${c.tone}`}>
+              <circle cx={c.x} cy={c.y} r={11} />
+              <circle cx={c.x} cy={c.y} r={6} className="bl-chip-in" />
+            </g>
+          ))}
+        </Mirror>
       </svg>
       <LayoutFooter />
     </figure>
   );
 }
 
+function AskChip({ s, colors }: { s: Spot; colors: boolean }) {
+  if (s.startsWith("o:")) return <b className="bl-target">{OUT_BY_ID[s.slice(2)].name}</b>;
+  const n = Number(s.slice(1));
+  return <span className={`qnum ${!colors ? "bl-plain" : n === 0 ? "nb-green" : isRed(n) ? "nb-red" : "nb-black"}`}>{n}</span>;
+}
+
 /* ---------- 1. Tìm số ---------- */
 
-function FindQuiz({ colors }: { colors: boolean }) {
+function FindQuiz({ colors, pool }: { colors: boolean; pool: Spot[] }) {
   const [score, add, reset] = useScore();
-  const draw = useBag(ALL);
+  const draw = useBag(pool);
   const watch = useStopwatch();
-  const [n, setN] = useState<number | null>(null);
-  const [pick, setPick] = useState<number | null>(null);
+  const cur = useRef<Spot | undefined>(undefined);
+  const [s, setS] = useState<Spot | null>(null);
+  const [pick, setPick] = useState<Spot | null>(null);
   const [time, setTime] = useState(0);
-  const cur = useRef<number | undefined>(undefined);
   const next = useCallback(() => {
     const v = draw(cur.current);
     cur.current = v;
-    setN(v);
+    setS(v);
     setPick(null);
     watch.start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draw]);
   useEffect(() => next(), [next]);
-  if (n === null) return <div className="quiz" />;
+  if (s === null) return <div className="quiz" />;
   const done = pick !== null;
-  const choose = (x: number) => {
+  const choose = (x: Spot) => {
     if (done) return;
     setTime(watch.stop());
     setPick(x);
-    add(x === n);
+    add(x === s);
   };
-  const marks: Record<number, CellMark> = done ? { [n]: "ok", ...(pick !== n ? { [pick!]: "bad" } : {}) } : {};
+  const marks: Record<Spot, Mark> = done ? { [s]: "ok", ...(pick !== s ? { [pick!]: "bad" } : {}) } : {};
   return (
     <div className="quiz bl-quiz">
       <ScoreBar s={score} onReset={() => { reset(); next(); }} />
       <div className="qcard bl-card">
         <p className="qtext bl-ask">
-          Bấm vào ô số <span className={`qnum ${!colors ? "bl-plain" : n === 0 ? "nb-green" : isRed(n) ? "nb-red" : "nb-black"}`}>{n}</span>
+          Bấm vào ô <AskChip s={s} colors={colors} />
         </p>
-        <BlindBoard colors={colors} marks={marks} reveal={done ? [n, pick!] : []} onCell={done ? undefined : choose} label={`Bấm vào ô số ${n}`} />
+        <BlindBoard colors={colors} marks={marks} reveal={done ? [s, pick!] : []} onSpot={done ? undefined : choose} label={`Bấm vào ô ${spotName(s)}`} />
         <div className="qfb" aria-live="polite">
           {done && (
             <>
-              <b className={pick === n ? "good" : "bad"}>{pick === n ? "✓ Đúng!" : `✗ Bạn bấm vào số ${pick}`}</b>
+              <b className={pick === s ? "good" : "bad"}>{pick === s ? "✓ Đúng!" : `✗ Bạn bấm vào ô ${spotName(pick!)}`}</b>
               <span className="qhint">
-                {describe(n)} · {sec(time)} giây
+                {describe(s)} · {sec(time)} giây
               </span>
             </>
           )}
@@ -271,20 +388,20 @@ function FindQuiz({ colors }: { colors: boolean }) {
 
 /* ---------- 2. Đọc số ---------- */
 
-function ReadQuiz({ colors }: { colors: boolean }) {
+function ReadQuiz({ colors, pool }: { colors: boolean; pool: Spot[] }) {
   const [score, add, reset] = useScore();
-  const draw = useBag(ALL);
+  const draw = useBag(pool);
   const watch = useStopwatch();
-  const [n, setN] = useState<number | null>(null);
+  const cur = useRef<Spot | undefined>(undefined);
+  const [s, setS] = useState<Spot | null>(null);
   const [input, setInput] = useState("");
-  const [given, setGiven] = useState<number | null>(null);
+  const [given, setGiven] = useState<Spot | null>(null);
   const [time, setTime] = useState(0);
   const pressRef = useRef<(k: string) => void>(() => {});
-  const cur = useRef<number | undefined>(undefined);
   const next = useCallback(() => {
     const v = draw(cur.current);
     cur.current = v;
-    setN(v);
+    setS(v);
     setInput("");
     setGiven(null);
     watch.start();
@@ -306,19 +423,21 @@ function ReadQuiz({ colors }: { colors: boolean }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  if (n === null) return <div className="quiz bl-read" />;
+  if (s === null) return <div className="quiz bl-read" />;
   const done = given !== null;
+  const isOut = s.startsWith("o:");
+  const answer = (g: Spot) => {
+    setTime(watch.stop());
+    setGiven(g);
+    add(g === s);
+  };
   const press = (k: string) => {
     if (k === "OK") {
       if (done) return next();
-      if (!input) return;
-      const g = Number(input);
-      setTime(watch.stop());
-      setGiven(g);
-      add(g === n);
-      return;
+      if (isOut || !input) return;
+      return answer(numSpot(Number(input)));
     }
-    if (done) return;
+    if (done || isOut) return;
     if (k === "⌫") return setInput((v) => v.slice(0, -1));
     setInput((v) => {
       const nv = (v + k).replace(/^0+(?=\d)/, "");
@@ -331,37 +450,63 @@ function ReadQuiz({ colors }: { colors: boolean }) {
     <div className="quiz bl-quiz bl-read">
       <ScoreBar s={score} onReset={() => { reset(); next(); }} />
       <div className="qcard bl-card">
-        <p className="qtext bl-ask">Ô viền vàng là số mấy?</p>
-        <BlindBoard colors={colors} marks={{ [n]: done ? (given === n ? "ok" : "bad") : "ask" }} reveal={done ? [n] : []} label="Ô viền vàng là số mấy?" />
+        <p className="qtext bl-ask">{isOut ? "Ô viền vàng là ô cược nào?" : "Ô viền vàng là số mấy?"}</p>
+        <BlindBoard colors={colors} marks={{ [s]: done ? (given === s ? "ok" : "bad") : "ask" }} reveal={done ? [s] : []} label="Ô viền vàng là gì?" />
         <div className="bl-answer">
-          <div className={`chip-input bl-input${done ? (given === n ? " in-ok" : " in-bad") : ""}`} role="status" aria-label="Câu trả lời">
-            {input || <span className="chip-ph">số</span>}
-          </div>
+          {!isOut && (
+            <div className={`chip-input bl-input${done ? (given === s ? " in-ok" : " in-bad") : ""}`} role="status" aria-label="Câu trả lời">
+              {input || <span className="chip-ph">số</span>}
+            </div>
+          )}
           <div className="qfb" aria-live="polite">
             {done && (
               <>
-                <b className={given === n ? "good" : "bad"}>{given === n ? "✓ Đúng!" : `✗ Chưa đúng, đây là số ${n}`}</b>
+                <b className={given === s ? "good" : "bad"}>{given === s ? "✓ Đúng!" : `✗ Chưa đúng, đây là ô ${spotName(s)}`}</b>
                 <span className="qhint">
-                  {describe(n)} · {sec(time)} giây
+                  {describe(s)} · {sec(time)} giây
                 </span>
               </>
             )}
           </div>
         </div>
-        <div className="keypad bl-keypad">
-          {keys.map((k) => (
-            <button
-              key={k}
-              type="button"
-              className={k === "⌫" ? "k-del" : k === "OK" ? "k-ok" : undefined}
-              aria-label={k === "⌫" ? "Xóa" : k === "OK" ? (done ? "Câu tiếp theo" : "Trả lời") : k}
-              disabled={done && k !== "OK"}
-              onClick={() => press(k)}
-            >
-              {k === "OK" ? (done ? "Tiếp →" : "OK") : k}
+        {isOut ? (
+          <>
+            <div className="bl-outopts" role="group" aria-label="Chọn ô cược ngoài">
+              {OUTS.map((o) => {
+                const os = outSpot(o.id);
+                return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    className={done ? (os === s ? "bo-ok" : os === given ? "bo-bad" : undefined) : undefined}
+                    disabled={done}
+                    onClick={() => answer(os)}
+                  >
+                    {o.name.split(" (")[0]}
+                  </button>
+                );
+              })}
+            </div>
+            <button type="button" className="qnext" onClick={next} disabled={!done}>
+              Câu tiếp theo →
             </button>
-          ))}
-        </div>
+          </>
+        ) : (
+          <div className="keypad bl-keypad">
+            {keys.map((k) => (
+              <button
+                key={k}
+                type="button"
+                className={k === "⌫" ? "k-del" : k === "OK" ? "k-ok" : undefined}
+                aria-label={k === "⌫" ? "Xóa" : k === "OK" ? (done ? "Câu tiếp theo" : "Trả lời") : k}
+                disabled={done && k !== "OK"}
+                onClick={() => press(k)}
+              >
+                {k === "OK" ? (done ? "Tiếp →" : "OK") : k}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -375,9 +520,12 @@ const KIND_WEIGHT: [Kind, number][] = [
   ["street", 2],
   ["corner", 3],
   ["line", 2],
+  ["column", 1],
+  ["dozen", 1],
+  ["even", 1],
 ];
-const BY_KIND: Record<Kind, Bet[]> = { straight: [], split: [], street: [], corner: [], line: [] };
-BETS.forEach((b) => BY_KIND[b.kind].push(b));
+const BY_KIND = {} as Record<Kind, Bet[]>;
+BETS.forEach((b) => (BY_KIND[b.kind] ??= []).push(b));
 
 function pickBet(kinds: Set<Kind>, avoid?: string): Bet {
   const pool = KIND_WEIGHT.filter(([k]) => kinds.has(k));
@@ -390,23 +538,27 @@ function pickBet(kinds: Set<Kind>, avoid?: string): Bet {
   }
 }
 
-function nearest(x: number, y: number) {
+/** Chỗ đặt chip gần chỗ bấm nhất. Vạch và góc trên dãy số được ưu tiên khi bấm sát chúng. */
+function nearest(x: number, y: number): Bet | null {
   let best: Bet | null = null,
     d = Infinity;
-  for (const b of BETS) {
-    const dd = (b.x - x) ** 2 + (b.y - y) ** 2;
+  for (const b of GRID_BETS) {
+    const dd = Math.hypot(b.x - x, b.y - y);
     if (dd < d) {
       d = dd;
       best = b;
     }
   }
-  return Math.sqrt(d) <= W * 0.6 ? best : null;
+  if (d <= W * 0.32) return best;
+  const o = OUTS.find((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+  if (o) return OUT_BETS.find((b) => b.out === o.id)!;
+  return d <= W * 0.6 ? best : null;
 }
 
 function BetQuiz({ colors }: { colors: boolean }) {
   const [score, add, reset] = useScore();
   const watch = useStopwatch();
-  const [kinds, setKinds] = useState<Set<Kind>>(() => new Set(["straight", "split", "street", "corner", "line"]));
+  const [kinds, setKinds] = useState<Set<Kind>>(() => new Set(KIND_WEIGHT.map(([k]) => k)));
   const [q, setQ] = useState<Bet | null>(null);
   const [pick, setPick] = useState<Bet | null>(null);
   const [done, setDone] = useState(false);
@@ -461,17 +613,28 @@ function BetQuiz({ colors }: { colors: boolean }) {
     : pick
       ? [{ x: pick.x, y: pick.y, tone: "pick" as const }]
       : [];
-  const marks: Record<number, CellMark> = {};
+  const marks: Record<Spot, Mark> = {};
+  const reveal: Spot[] = [];
   if (done) {
-    q.nums.forEach((n) => (marks[n] = "ok"));
-    if (!right) pick!.nums.forEach((n) => (marks[n] ??= "bad"));
+    const show = (b: Bet, m: Mark) => {
+      if (b.out) {
+        marks[outSpot(b.out)] ??= m;
+        reveal.push(outSpot(b.out));
+      } else
+        b.nums.forEach((n) => {
+          marks[numSpot(n)] ??= m;
+          reveal.push(numSpot(n));
+        });
+    };
+    show(q, "ok");
+    if (!right) show(pick!, "bad");
   }
   return (
     <div className="quiz bl-quiz bl-bet">
       <div className="seg bl-kinds" role="group" aria-label="Loại cược">
         {KIND_WEIGHT.map(([k]) => (
           <button key={k} aria-pressed={kinds.has(k)} onClick={() => toggle(k)}>
-            {KIND_VI[k].split(" (")[0]}
+            {KIND_BTN[k]}
           </button>
         ))}
       </div>
@@ -483,7 +646,7 @@ function BetQuiz({ colors }: { colors: boolean }) {
         <BlindBoard
           colors={colors}
           marks={marks}
-          reveal={done ? [...new Set([...q.nums, ...(pick?.nums ?? [])])] : []}
+          reveal={reveal}
           chips={chips}
           onPoint={done ? undefined : (x, y) => setPick(nearest(x, y))}
           label={`Đặt chip ${betName(q)}`}
@@ -497,7 +660,7 @@ function BetQuiz({ colors }: { colors: boolean }) {
               </span>
             </>
           ) : (
-            <span className="qhint">{pick ? "Bấm chỗ khác để dời chip, rồi bấm Xác nhận" : "Bấm vào ô, vạch, góc hoặc mép ngoài để đặt chip"}</span>
+            <span className="qhint">{pick ? "Bấm chỗ khác để dời chip, rồi bấm Xác nhận" : "Bấm vào ô, vạch, góc, mép hoặc ô cược ngoài để đặt chip"}</span>
           )}
         </div>
         <button type="button" className="qnext" onClick={done ? () => next() : confirm} disabled={!done && !pick}>
@@ -513,16 +676,18 @@ function BetQuiz({ colors }: { colors: boolean }) {
 export default function BlindLayout() {
   const [mode, setMode] = useState<Mode>("find");
   const [colors, setColors] = useState(false);
+  const [withOut, setWithOut] = useState(true);
+  const pool = useMemo(() => (withOut ? [...NUM_SPOTS, ...OUT_SPOTS] : NUM_SPOTS), [withOut]);
   const body = useMemo(() => {
     switch (mode) {
       case "read":
-        return <ReadQuiz colors={colors} />;
+        return <ReadQuiz key={`r${withOut}`} colors={colors} pool={pool} />;
       case "bet":
         return <BetQuiz colors={colors} />;
       default:
-        return <FindQuiz colors={colors} />;
+        return <FindQuiz key={`f${withOut}`} colors={colors} pool={pool} />;
     }
-  }, [mode, colors]);
+  }, [mode, colors, pool, withOut]);
   return (
     <section className="view blind-view">
       <div className="toolbar bl-toolbar">
@@ -534,9 +699,16 @@ export default function BlindLayout() {
           ))}
         </div>
         <SidePicker />
-        <label className="bl-colors">
-          <input type="checkbox" checked={colors} onChange={(e) => setColors(e.target.checked)} /> Hiện màu đỏ/đen
-        </label>
+        <div className="bl-checks">
+          {mode !== "bet" && (
+            <label className="bl-colors">
+              <input type="checkbox" checked={withOut} onChange={(e) => setWithOut(e.target.checked)} /> Hỏi cả ô cược ngoài
+            </label>
+          )}
+          <label className="bl-colors">
+            <input type="checkbox" checked={colors} onChange={(e) => setColors(e.target.checked)} /> Hiện màu đỏ/đen
+          </label>
+        </div>
       </div>
       {body}
     </section>
