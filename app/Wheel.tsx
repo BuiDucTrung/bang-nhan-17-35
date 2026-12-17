@@ -318,7 +318,7 @@ function NumberPad({
 type Score = { ok: number; bad: number; streak: number; best: number };
 const ZERO_SCORE: Score = { ok: 0, bad: 0, streak: 0, best: 0 };
 
-function useScore() {
+export function useScore() {
   const [s, set] = useState<Score>(ZERO_SCORE);
   const add = useCallback(
     (good: boolean) =>
@@ -331,7 +331,7 @@ function useScore() {
   return [s, add, () => set(ZERO_SCORE)] as const;
 }
 
-function ScoreBar({ s, onReset }: { s: Score; onReset: () => void }) {
+export function ScoreBar({ s, onReset }: { s: Score; onReset: () => void }) {
   return (
     <div className="qscore">
       <span>

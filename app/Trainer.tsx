@@ -9,18 +9,19 @@ import WagerView from "./Wager";
 import PictureView from "./PictureBets";
 import WheelView from "./Wheel";
 import ChipView from "./ChipConvert";
+import BlindView from "./BlindLayout";
 
-type Tab = "test" | "wager" | "picture" | "wheel" | "chip";
+type Tab = "test" | "wager" | "picture" | "wheel" | "chip" | "blind";
 type TestSet = "17" | "35" | "both";
 type Result = { ok: boolean; fact: Fact; given: number } | null;
 
 const BEST_KEY = "best17-35";
-const HASH: Record<Tab, string> = { test: "", wager: "wager", picture: "picture-bet", wheel: "wheel", chip: "chip" };
+const HASH: Record<Tab, string> = { test: "", wager: "wager", picture: "picture-bet", wheel: "wheel", chip: "chip", blind: "layout-mu" };
 
 export default function Trainer() {
   const [tab, setTabState] = useState<Tab>("test");
   // Tab đã mở thì giữ lại (chỉ ẩn đi) để không mất kết quả đang làm khi chuyển qua lại
-  const [visited, setVisited] = useState<Record<Tab, boolean>>({ test: true, wager: false, picture: false, wheel: false, chip: false });
+  const [visited, setVisited] = useState<Record<Tab, boolean>>({ test: true, wager: false, picture: false, wheel: false, chip: false, blind: false });
   useEffect(() => setVisited((v) => (v[tab] ? v : { ...v, [tab]: true })), [tab]);
 
 
@@ -76,6 +77,9 @@ export default function Trainer() {
         <button role="tab" aria-selected={tab === "chip"} onClick={() => setTab("chip")}>
           <span className="long">Đổi </span>Chip
         </button>
+        <button role="tab" aria-selected={tab === "blind"} onClick={() => setTab("blind")}>
+          Layout<span className="long"> mù</span>
+        </button>
       </div>
 
       <div className="tabpanel" hidden={tab !== "test"}>
@@ -99,6 +103,11 @@ export default function Trainer() {
       {visited.chip && (
         <div className="tabpanel" hidden={tab !== "chip"}>
           <ChipView />
+        </div>
+      )}
+      {visited.blind && (
+        <div className="tabpanel" hidden={tab !== "blind"}>
+          <BlindView />
         </div>
       )}
     </div>
