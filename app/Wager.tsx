@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { LayoutFooter, Mirror } from "./tableSide";
 
 /* Layout roulette châu Âu nhìn từ phía dealer:
    số 0 bên phải (sát bánh xe), ô 2 to 1 bên trái, hàng 1-4-7…34 trên cùng,
@@ -229,6 +230,7 @@ export default function Wager() {
           role="img"
           aria-label={`Layout roulette nhìn từ phía dealer, đang minh hoạ cược ${bet.name}`}
         >
+          <Mirror width={VB_W}>
           {/* Ô số 0 */}
           <rect x={ZX} y={GY} width={50} height={3 * H} rx={6} className="lo-zero" />
           <text x={ZX + 25} y={GY + 1.5 * H + 7} className="lo-num">
@@ -276,11 +278,9 @@ export default function Wager() {
               {box.label}
             </text>
           )}
+          </Mirror>
         </svg>
-        <div className="layout-side bottom">
-          <span>Phía dealer</span>
-          <span>Bánh xe ở bên phải →</span>
-        </div>
+        <LayoutFooter />
         <figcaption className="fig-cap">
           <b>{bet.name}</b> · trả <b className="fig-gold">{bet.pay}</b>
         </figcaption>

@@ -1,5 +1,6 @@
 "use client";
 
+import { LayoutFooter, Mirror, useSide } from "./tableSide";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   WHEEL,
@@ -198,6 +199,7 @@ function SectionLayout({ section }: { section: Section }) {
     <figure className="layout-fig sec-fig">
       <div className="layout-side">Phía khách · layout nhìn từ phía dealer</div>
       <svg viewBox={`0 0 ${LZX + 54} ${LY + 3 * LH + 4}`} className="layout-svg" role="img" aria-label={`Cách đặt chip ${section.name}`}>
+        <Mirror width={LZX + 54}>
         <rect x={LZX} y={LY} width={50} height={3 * LH} rx={6} className="lo-zero" />
         <text x={LZX + 25} y={LY + 1.5 * LH + 7} className="lo-num">
           0
@@ -232,11 +234,9 @@ function SectionLayout({ section }: { section: Section }) {
             </g>
           );
         })}
+      </Mirror>
       </svg>
-      <div className="layout-side bottom">
-        <span>Phía dealer</span>
-        <span>Bánh xe ở bên phải →</span>
-      </div>
+      <LayoutFooter />
     </figure>
   );
 }
@@ -260,13 +260,14 @@ function NumberPad({
   /** số đang được hỏi, tô viền vàng trên layout */
   center?: number;
 }) {
+  const left = useSide() === "left";
   if (layout) {
     return (
       <div className="npad-wrap">
         <div className="layout-side">Phía khách</div>
-        <div className="npad npad-layout" role="group" aria-label="Chọn số trên layout">
+        <div className={`npad npad-layout${left ? " npad-left" : ""}`} role="group" aria-label="Chọn số trên layout">
           {Array.from({ length: 37 }, (_, n) => n).map((n) => {
-            const col = n === 0 ? 13 : 12 - (Math.ceil(n / 3) - 1);
+            const col = left ? (n === 0 ? 1 : 1 + Math.ceil(n / 3)) : n === 0 ? 13 : 12 - (Math.ceil(n / 3) - 1);
             const row = n === 0 ? "1 / span 3" : String(n % 3 === 1 ? 1 : n % 3 === 2 ? 2 : 3);
             return (
               <button
@@ -286,10 +287,7 @@ function NumberPad({
             );
           })}
         </div>
-        <div className="layout-side bottom">
-          <span>Phía dealer</span>
-          <span>Bánh xe ở bên phải →</span>
-        </div>
+        <LayoutFooter />
       </div>
     );
   }

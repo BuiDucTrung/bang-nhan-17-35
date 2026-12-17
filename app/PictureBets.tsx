@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { LayoutFooter, Mirror } from "./tableSide";
 
 /* Minh hoạ picture bet trên phần layout gần số 0 (1st 12), nhìn từ phía dealer:
    số 0 bên phải, hàng 1-4-7-10 trên cùng (sát ô Dozen), hàng 3-6-9-12 sát dealer. */
@@ -126,6 +127,7 @@ export default function PictureBets() {
           role="img"
           aria-label={`Picture bet ${sum}: ${pic.bets.map(betLabel).join(", ")}`}
         >
+          <Mirror width={VB_W}>
           <rect x={XL} y={DY} width={4 * W} height={DH} className="lo-out" />
           <text x={XL + 2 * W} y={DY + DH / 2 + 7} className="lo-label">
             1st 12
@@ -161,11 +163,9 @@ export default function PictureBets() {
               </g>
             );
           })}
+          </Mirror>
         </svg>
-        <div className="layout-side bottom">
-          <span>Phía dealer</span>
-          <span>Bánh xe ở bên phải →</span>
-        </div>
+        <LayoutFooter />
         <figcaption className="fig-cap">
           <b className="fig-gold">{sum}</b> = {counts.map(({ k, n }) => n * PAY[k]).join(" + ")}
         </figcaption>

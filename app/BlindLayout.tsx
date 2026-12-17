@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isRed } from "./roulette";
 import { ScoreBar, useScore } from "./Wheel";
+import { LayoutFooter, Mirror, useSide } from "./tableSide";
 
 /* Layout mù: lưới layout roulette không in số, nhìn từ phía dealer
    (giống tab Wheel: số 0 bên phải, hàng 1-4-7…34 ở phía khách, hàng 3-6-9…36 ở phía dealer). */
@@ -148,6 +149,7 @@ function BlindBoard({
   label: string;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
+  const left = useSide() === "left";
   const shown = new Set(reveal);
   const clickable = !!(onCell || onPoint);
 
@@ -158,6 +160,7 @@ function BlindBoard({
     pt.x = e.clientX;
     pt.y = e.clientY;
     const p = pt.matrixTransform(svg.getScreenCTM()!.inverse());
+    if (left) p.x = VW - p.x; // bàn tay trái: layout lật gương
     if (onPoint) return onPoint(p.x, p.y);
     if (p.x >= ZX && p.x <= ZX + ZW && p.y >= Y0 && p.y <= Y0 + 3 * H) return onCell!(0);
     const c = 11 - Math.floor((p.x - X0) / W);
@@ -179,6 +182,7 @@ function BlindBoard({
         aria-label={label}
         onPointerUp={handle}
       >
+        <Mirror width={VW}>
         <rect x={ZX} y={Y0} width={ZW} height={3 * H} rx={8} className={fill(0)} />
         {marks[0] && <rect x={ZX + 3} y={Y0 + 3} width={ZW - 6} height={3 * H - 6} rx={6} className={`bl-mark bl-${marks[0]}`} />}
         {shown.has(0) && (
@@ -204,11 +208,9 @@ function BlindBoard({
             <circle cx={c.x} cy={c.y} r={6} className="bl-chip-in" />
           </g>
         ))}
+      </Mirror>
       </svg>
-      <div className="layout-side bottom">
-        <span>Phía dealer</span>
-        <span>Bánh xe ở bên phải →</span>
-      </div>
+      <LayoutFooter />
     </figure>
   );
 }

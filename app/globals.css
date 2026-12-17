@@ -511,3 +511,14 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
   .bl-keypad { max-width: none; gap: 6px; }
   .bl-keypad button { padding: 10px 0; font-size: 20px; }
 }
+
+/* ---------- Bàn tay trái / tay phải ---------- */
+.lo-mirror text { transform-box: fill-box; transform-origin: center; transform: scaleX(-1); }
+.side-pick { flex: none; width: auto; gap: 4px; }
+.side-pick button { padding: 6px 12px; font-size: 13px; }
+.npad-layout.npad-left { grid-template-columns: minmax(0, 1.15fr) repeat(12, minmax(0, 1fr)); }
+.npad-layout.npad-left .nb-green { border-radius: 4px 0 0 4px; }
+@media (max-width: 520px) {
+  .topbar .side-pick { width: auto; display: flex; }
+  .topbar .side-pick button { flex: none; padding: 6px 9px; font-size: 12.5px; }
+}
