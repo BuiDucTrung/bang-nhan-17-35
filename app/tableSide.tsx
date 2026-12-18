@@ -3,8 +3,8 @@
 import { ReactNode, useSyncExternalStore } from "react";
 
 /* Bàn spin tay phải: bánh xe và số 0 ở bên phải dealer.
-   Bàn spin tay trái: layout lật gương, bánh xe và số 0 ở bên trái dealer.
-   Ở cả hai loại, hàng 1-4-7…34 vẫn ở phía khách, hàng 3-6-9…36 sát dealer. */
+   Bàn spin tay trái: bánh xe và số 0 ở bên trái dealer, hàng 3-6-9…36 ở phía khách,
+   hàng 1-4-7…34 sát dealer. */
 
 export type Side = "right" | "left";
 const KEY = "rnm_table_side";

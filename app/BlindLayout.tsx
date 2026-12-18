@@ -7,7 +7,8 @@ import { LayoutFooter, Mirror, SidePicker, useSide } from "./tableSide";
 
 /* Layout mù: layout roulette không in số, không in chữ, nhìn từ phía dealer.
    Bàn tay phải: số 0 bên phải, 3 ô "2 to 1" bên trái; hàng 1:1 và hàng Dozen ở phía khách;
-   hàng 1-4-7…34 sát ô Dozen, hàng 3-6-9…36 sát dealer. Bàn tay trái: lật gương. */
+   hàng 1-4-7…34 sát ô Dozen, hàng 3-6-9…36 sát dealer.
+   Bàn tay trái: số 0 bên trái, hàng 3-6-9…36 sát ô Dozen, hàng 1-4-7…34 sát dealer. */
 
 type Mode = "find" | "read" | "bet";
 const MODES: { key: Mode; label: string }[] = [
@@ -32,9 +33,14 @@ const W = 46,
   VH = GY + 3 * H + 8;
 
 const colOf = (n: number) => Math.ceil(n / 3) - 1; // 0..11
-const rowOf = (n: number) => (n % 3 === 1 ? 0 : n % 3 === 2 ? 1 : 2); // 0 = sát ô Dozen
+/** Hàng của số n, 0 = sát hàng Dozen (phía khách).
+    Bàn tay phải: 1-4-7…34 sát Dozen. Bàn tay trái: 3-6-9…36 sát Dozen, 1-4-7…34 sát dealer. */
+const rowOf = (n: number, left = false) => {
+  const r = n % 3 === 1 ? 0 : n % 3 === 2 ? 1 : 2;
+  return left ? 2 - r : r;
+};
 const cellX = (n: number) => XL + (11 - colOf(n)) * W;
-const cellY = (n: number) => GY + rowOf(n) * H;
+const cellY = (n: number, left = false) => GY + rowOf(n, left) * H;
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
 /* ---------- Ô cược ngoài ---------- */
@@ -91,7 +97,7 @@ const spotName = (s: Spot) => `số ${s.slice(1)}`;
 
 /* ---------- Các vị trí đặt cược ---------- */
 type Kind = "straight" | "split" | "street" | "corner" | "line";
-type Bet = { key: string; kind: Kind; nums: number[]; x: number; y: number };
+type Bet = { key: string; kind: Kind; nums: number[] };
 
 const KIND_VI: Record<Kind, string> = {
   straight: "Thẳng (straight) · trả 35:1",
@@ -108,31 +114,47 @@ const KIND_BTN: Record<Kind, string> = {
   line: "6 số",
 };
 
-function mk(kind: Kind, nums: number[], x: number, y: number): Bet {
+function mk(kind: Kind, nums: number[]): Bet {
   const s = [...nums].sort((a, b) => a - b);
-  return { key: `${kind}:${s.join("-")}`, kind, nums: s, x, y };
+  return { key: `${kind}:${s.join("-")}`, kind, nums: s };
 }
 
 /** Cược trong trên dãy số (trừ các cược ghép với số 0) */
 const GRID_BETS: Bet[] = (() => {
-  const out: Bet[] = [mk("straight", [0], ZX + ZW / 2, GY + 1.5 * H)];
+  const out: Bet[] = [mk("straight", [0])];
   for (let n = 1; n <= 36; n++) {
-    const x = cellX(n),
-      y = cellY(n),
-      c = colOf(n),
-      r = rowOf(n);
-    out.push(mk("straight", [n], x + W / 2, y + H / 2));
-    if (c < 11) out.push(mk("split", [n, n + 3], x, y + H / 2)); // n+3 nằm ngay bên trái
-    if (r < 2) out.push(mk("split", [n, n + 1], x + W / 2, y + H)); // n+1 nằm ngay bên dưới
-    if (r < 2 && c < 11) out.push(mk("corner", [n, n + 1, n + 3, n + 4], x, y + H));
+    out.push(mk("straight", [n]));
+    if (colOf(n) < 11) out.push(mk("split", [n, n + 3]));
+    if (n % 3 !== 0) out.push(mk("split", [n, n + 1]));
+    if (n % 3 !== 0 && colOf(n) < 11) out.push(mk("corner", [n, n + 1, n + 3, n + 4]));
   }
   for (let c = 0; c < 12; c++) {
     const a = 3 * c + 1;
-    out.push(mk("street", [a, a + 1, a + 2], cellX(a) + W / 2, GY));
-    if (c < 11) out.push(mk("line", [a, a + 1, a + 2, a + 3, a + 4, a + 5], cellX(a), GY));
+    out.push(mk("street", [a, a + 1, a + 2]));
+    if (c < 11) out.push(mk("line", [a, a + 1, a + 2, a + 3, a + 4, a + 5]));
   }
   return out;
 })();
+
+/** Chỗ đặt chip của một cược trên layout (chưa lật gương). Street và six line nằm ở mép giáp hàng Dozen. */
+function betPos(b: Bet, left: boolean): { x: number; y: number } {
+  const n = b.nums;
+  const edge = (a: number, c: number) => Math.max(cellY(a, left), cellY(c, left)); // vạch ngang giữa hai ô cùng cột
+  switch (b.kind) {
+    case "straight":
+      return n[0] === 0 ? { x: ZX + ZW / 2, y: GY + 1.5 * H } : { x: cellX(n[0]) + W / 2, y: cellY(n[0], left) + H / 2 };
+    case "split":
+      return n[1] - n[0] === 3
+        ? { x: cellX(n[0]), y: cellY(n[0], left) + H / 2 } // n+3 nằm ngay bên trái
+        : { x: cellX(n[0]) + W / 2, y: edge(n[0], n[1]) };
+    case "corner":
+      return { x: cellX(n[0]), y: edge(n[0], n[1]) };
+    case "street":
+      return { x: cellX(n[0]) + W / 2, y: GY };
+    case "line":
+      return { x: cellX(n[0]), y: GY };
+  }
+}
 
 export function betName(b: Bet) {
   const n = b.nums;
@@ -197,12 +219,12 @@ const sec = (s: number) => s.toFixed(1).replace(".", ",");
 type Mark = "ok" | "bad" | "ask";
 
 /** Toạ độ trên layout (đã bỏ lật gương) → ô số hoặc ô cược ngoài */
-function spotAt(x: number, y: number): Spot | null {
+function spotAt(x: number, y: number, left: boolean): Spot | null {
   if (x >= ZX && x <= ZX + ZW && y >= GY && y <= GY + 3 * H) return numSpot(0);
   if (x >= XL && x < ZX && y >= GY && y < GY + 3 * H) {
     const c = 11 - Math.floor((x - XL) / W);
     const r = Math.floor((y - GY) / H);
-    return numSpot(3 * c + r + 1);
+    return numSpot(left ? 3 * c + 3 - r : 3 * c + r + 1);
   }
   return null; // ô cược ngoài chỉ để nhìn, không dùng để trả lời
 }
@@ -239,7 +261,7 @@ function BlindBoard({
     const p = pt.matrixTransform(svg.getScreenCTM()!.inverse());
     if (left) p.x = VW - p.x; // bàn tay trái: layout lật gương
     if (onPoint) return onPoint(p.x, p.y);
-    const s = spotAt(p.x, p.y);
+    const s = spotAt(p.x, p.y, left);
     if (s) onSpot!(s);
   };
 
@@ -272,10 +294,10 @@ function BlindBoard({
           )}
           {range(1, 36).map((n) => (
             <g key={n}>
-              <rect x={cellX(n)} y={cellY(n)} width={W} height={H} className={fill(n)} />
-              {mark(numSpot(n), cellX(n), cellY(n), W, H)}
+              <rect x={cellX(n)} y={cellY(n, left)} width={W} height={H} className={fill(n)} />
+              {mark(numSpot(n), cellX(n), cellY(n, left), W, H)}
               {shown.has(numSpot(n)) && (
-                <text x={cellX(n) + W / 2} y={cellY(n) + H / 2 + 7} className="lo-num">
+                <text x={cellX(n) + W / 2} y={cellY(n, left) + H / 2 + 7} className="lo-num">
                   {n}
                 </text>
               )}
@@ -477,11 +499,12 @@ function pickBet(kinds: Set<Kind>, avoid?: string): Bet {
 }
 
 /** Chỗ đặt chip gần chỗ bấm nhất. Vạch và góc trên dãy số được ưu tiên khi bấm sát chúng. */
-function nearest(x: number, y: number): Bet | null {
+function nearest(x: number, y: number, left: boolean): Bet | null {
   let best: Bet | null = null,
     d = Infinity;
   for (const b of GRID_BETS) {
-    const dd = Math.hypot(b.x - x, b.y - y);
+    const p = betPos(b, left);
+    const dd = Math.hypot(p.x - x, p.y - y);
     if (dd < d) {
       d = dd;
       best = b;
@@ -491,6 +514,7 @@ function nearest(x: number, y: number): Bet | null {
 }
 
 function BetQuiz({ colors }: { colors: boolean }) {
+  const left = useSide() === "left";
   const [score, add, reset] = useScore();
   const watch = useStopwatch();
   const [kinds, setKinds] = useState<Set<Kind>>(() => new Set(KIND_WEIGHT.map(([k]) => k)));
@@ -540,13 +564,15 @@ function BetQuiz({ colors }: { colors: boolean }) {
     setKinds(s);
     next(s);
   };
+  const qp = betPos(q, left),
+    pp = pick ? betPos(pick, left) : null;
   const chips = done
     ? [
-        ...(right ? [] : [{ x: q.x, y: q.y, tone: "ans" as const }]),
-        ...(pick ? [{ x: pick.x, y: pick.y, tone: right ? ("ok" as const) : ("bad" as const) }] : []),
+        ...(right ? [] : [{ ...qp, tone: "ans" as const }]),
+        ...(pp ? [{ ...pp, tone: right ? ("ok" as const) : ("bad" as const) }] : []),
       ]
-    : pick
-      ? [{ x: pick.x, y: pick.y, tone: "pick" as const }]
+    : pp
+      ? [{ ...pp, tone: "pick" as const }]
       : [];
   const marks: Record<Spot, Mark> = {};
   const reveal: Spot[] = [];
@@ -578,7 +604,7 @@ function BetQuiz({ colors }: { colors: boolean }) {
           marks={marks}
           reveal={reveal}
           chips={chips}
-          onPoint={done ? undefined : (x, y) => setPick(nearest(x, y))}
+          onPoint={done ? undefined : (x, y) => setPick(nearest(x, y, left))}
           label={`Đặt chip ${betName(q)}`}
         />
         <div className="qfb" aria-live="polite">
