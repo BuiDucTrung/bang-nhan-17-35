@@ -519,3 +519,52 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 @media (max-width: 520px) { .bl-toolbar .side-pick { width: auto; } .bl-toolbar .side-pick button { flex: none; } }
 .bl-checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .bl-outside { fill-opacity: .85; }
+
+/* ================= Layout mù: chọn ô + chế độ xoay ngang toàn màn hình ================= */
+.bl-mark.bl-pick { stroke: var(--lo-hit); stroke-dasharray: 7 4; stroke-width: 5; }
+.bl-svg { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.bl-fx-open { font: 700 14px var(--f-body), sans-serif; min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--felt); background: var(--felt); color: var(--felt-fg); cursor: pointer; white-space: nowrap; }
+.bl-fx-tip { margin: 0; font-size: 13px; color: var(--muted); text-align: center; }
+.bl-inline, .bl-inline-inner { display: contents; }
+
+.bl-fx { position: fixed; inset: 0; z-index: 1000; background: var(--bg); overflow: hidden; touch-action: manipulation; overscroll-behavior: contain; -webkit-user-select: none; user-select: none; }
+.bl-fx-inner { position: absolute; top: 0; left: 0; box-sizing: border-box; transform-origin: top left; display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; }
+/* vùng an toàn (tai thỏ, thanh home) theo từng hướng xoay */
+.bl-fx-inner.rot0 { padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+.bl-fx-inner.rot90 { padding-left: max(12px, env(safe-area-inset-top)); padding-right: max(12px, env(safe-area-inset-bottom)); }
+.bl-fx-inner.rotm90 { padding-left: max(12px, env(safe-area-inset-bottom)); padding-right: max(12px, env(safe-area-inset-top)); }
+
+.bl-fx-bar { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; }
+.bl-fx-bar .bl-modes { display: flex; gap: 4px; flex: 1 1 auto; min-width: 0; }
+.bl-fx-bar .bl-modes button { min-height: 36px; padding: 6px 12px; font-size: 13.5px; }
+.bl-fx-bar .bl-colors { font-size: 13px; white-space: nowrap; }
+.bl-fx-close, .bl-fx-flip { font: 700 13.5px var(--f-body), sans-serif; min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; white-space: nowrap; flex: none; }
+.bl-fx-close { border-color: var(--fg); }
+
+/* Bố cục bên trong: [câu hỏi · điểm] / [layout thật to] / [chấm điểm · nút] */
+.bl-fx .quiz { flex: 1 1 auto; min-height: 0; display: grid !important; gap: 4px 12px;
+  grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "ask score" "board board" "fb next"; }
+.bl-fx .qcard { display: contents; }
+.bl-fx .bl-kinds { display: none; }
+.bl-fx .qscore { grid-area: score; order: 0; font-size: 12.5px; gap: 2px 10px; align-self: center; flex-wrap: nowrap; }
+.bl-fx .qscore b { font-size: 14px; }
+.bl-fx .qscore .qreset { min-height: 30px; padding: 4px 10px; font-size: 12px; margin-left: 4px; }
+.bl-fx .bl-ask { grid-area: ask; text-align: left; font-size: 17px; align-self: center; }
+.bl-fx .bl-ask .qnum { min-width: 38px; height: 38px; font-size: 19px; }
+.bl-fx .bl-fig { grid-area: board; min-height: 0; padding: 0; margin: 0; border: 0; background: none; box-shadow: none; display: flex; }
+.bl-fx .bl-fig .layout-side { display: none; }
+.bl-fx .bl-svg { width: 100%; height: 100%; max-height: none; }
+.bl-fx .qfb { grid-area: fb; min-height: 0; justify-items: start; text-align: left; align-self: center; font-size: 14px; gap: 0; }
+.bl-fx .qnext { grid-area: next; min-height: 46px; padding: 0 22px; align-self: center; }
+/* Đọc số: bàn phím nằm bên phải layout */
+.bl-fx .bl-read { grid-template-columns: minmax(0, 1fr) auto minmax(170px, 210px); grid-template-areas: "ask score score" "board board pad" "ans ans pad"; }
+.bl-fx .qscore span { white-space: nowrap; }
+.bl-fx .bl-read .bl-answer { grid-area: ans; grid-auto-flow: column; justify-content: start; align-items: center; gap: 12px; }
+.bl-fx .bl-read .bl-input { min-height: 44px; font-size: 24px; }
+.bl-fx .bl-read .bl-keypad { grid-area: pad; align-self: stretch; align-content: center; max-width: none; gap: 6px; margin: 0; }
+.bl-fx .bl-read .bl-keypad button { min-height: 44px; height: auto; padding: 8px 0; font-size: 20px; }
+/* màn thấp (iPhone mini nằm ngang): gọn thêm */
+@media (max-height: 380px), (max-width: 380px) {
+  .bl-fx .bl-fx-bar .bl-colors { display: none; }
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { isRed } from "./roulette";
 import { ScoreBar, useScore } from "./Wheel";
 import { LayoutFooter, Mirror, SidePicker, useSide } from "./tableSide";
@@ -216,7 +216,11 @@ const sec = (s: number) => s.toFixed(1).replace(".", ",");
 
 /* ---------- Bàn layout mù ---------- */
 
-type Mark = "ok" | "bad" | "ask";
+type Mark = "ok" | "bad" | "ask" | "pick";
+
+/** Góc xoay của khung toàn màn hình (0 = không xoay). Dùng để đổi toạ độ chạm sang toạ độ layout. */
+type Rot = 0 | 90 | -90;
+const RotCtx = createContext<Rot>(0);
 
 /** Toạ độ trên layout (đã bỏ lật gương) → ô số hoặc ô cược ngoài */
 function spotAt(x: number, y: number, left: boolean): Spot | null {
@@ -249,20 +253,47 @@ function BlindBoard({
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const left = useSide() === "left";
+  const rot = useContext(RotCtx);
   const shown = new Set(reveal);
   const clickable = !!(onSpot || onPoint);
+  const down = useRef<{ x: number; y: number; id: number } | null>(null);
 
-  const handle = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!clickable) return;
+  /** Đổi điểm chạm trên màn hình sang toạ độ viewBox, tính cả khi khung đang bị xoay 90° */
+  const toLayout = (cx: number, cy: number) => {
     const svg = svgRef.current!;
-    const pt = svg.createSVGPoint();
-    pt.x = e.clientX;
-    pt.y = e.clientY;
-    const p = pt.matrixTransform(svg.getScreenCTM()!.inverse());
-    if (left) p.x = VW - p.x; // bàn tay trái: layout lật gương
+    const r = svg.getBoundingClientRect();
+    let fu: number, fv: number; // tỉ lệ dọc theo chiều rộng / chiều cao của chính layout
+    if (rot === 90) {
+      fu = (cy - r.top) / r.height;
+      fv = (r.right - cx) / r.width;
+    } else if (rot === -90) {
+      fu = (r.bottom - cy) / r.height;
+      fv = (cx - r.left) / r.width;
+    } else {
+      fu = (cx - r.left) / r.width;
+      fv = (cy - r.top) / r.height;
+    }
+    const bw = svg.clientWidth || (rot ? r.height : r.width);
+    const bh = svg.clientHeight || (rot ? r.width : r.height);
+    const k = Math.min(bw / VW, bh / VH); // viewBox được canh giữa (xMidYMid meet)
+    const x = (fu * bw - (bw - VW * k) / 2) / k;
+    const y = (fv * bh - (bh - VH * k) / 2) / k;
+    return { x: left ? VW - x : x, y }; // bàn tay trái: layout lật gương
+  };
+
+  const onDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (clickable) down.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  };
+  const handle = (e: React.PointerEvent<SVGSVGElement>) => {
+    const d = down.current;
+    down.current = null;
+    if (!clickable || !d || d.id !== e.pointerId) return;
+    // Ngón tay đã trượt (đang cuộn trang) thì không tính là bấm
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
+    const p = toLayout(e.clientX, e.clientY);
     if (onPoint) return onPoint(p.x, p.y);
-    const s = spotAt(p.x, p.y, left);
-    if (s) onSpot!(s);
+    const sp = spotAt(p.x, p.y, left);
+    if (sp) onSpot!(sp);
   };
 
   const fill = (n: number) => (!colors ? "bl-cell" : n === 0 ? "bl-cell bl-green" : isRed(n) ? "bl-cell bl-red" : "bl-cell bl-black");
@@ -278,7 +309,9 @@ function BlindBoard({
         className={`layout-svg bl-svg${clickable ? " bl-click" : ""}`}
         role="img"
         aria-label={label}
+        onPointerDown={onDown}
         onPointerUp={handle}
+        onPointerCancel={() => (down.current = null)}
       >
         <Mirror width={VW}>
           {/* Ô cược ngoài: chỉ để nhìn cho giống bàn thật */}
@@ -330,28 +363,51 @@ function FindQuiz({ colors, pool }: { colors: boolean; pool: Spot[] }) {
   const watch = useStopwatch();
   const cur = useRef<Spot | undefined>(undefined);
   const [s, setS] = useState<Spot | null>(null);
-  const [pick, setPick] = useState<Spot | null>(null);
+  const [sel, setSel] = useState<Spot | null>(null); // ô đang chọn, chưa chấm
+  const [pick, setPick] = useState<Spot | null>(null); // ô đã chấm
   const [time, setTime] = useState(0);
   const next = useCallback(() => {
     const v = draw(cur.current);
     cur.current = v;
     setS(v);
+    setSel(null);
     setPick(null);
     watch.start();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draw]);
   useEffect(() => next(), [next]);
-  if (s === null) return <div className="quiz" />;
   const done = pick !== null;
+  const confirm = useCallback(
+    (x: Spot | null) => {
+      if (done || !x || !s) return;
+      setTime(watch.stop());
+      setPick(x);
+      add(x === s);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [done, s, add],
+  );
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const root = document.querySelector(".bl-find") as HTMLElement | null;
+      if (!root || !root.offsetParent || e.key !== "Enter") return;
+      e.preventDefault();
+      if (done) next();
+      else confirm(sel);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [done, sel, next, confirm]);
+  if (s === null) return <div className="quiz bl-find" />;
+  // Chạm lần 1: chọn ô. Chạm lại đúng ô đó (hoặc bấm Xác nhận): chấm.
   const choose = (x: Spot) => {
     if (done) return;
-    setTime(watch.stop());
-    setPick(x);
-    add(x === s);
+    if (sel === x) return confirm(x);
+    setSel(x);
   };
-  const marks: Record<Spot, Mark> = done ? { [s]: "ok", ...(pick !== s ? { [pick!]: "bad" } : {}) } : {};
+  const marks: Record<Spot, Mark> = done ? { [s]: "ok", ...(pick !== s ? { [pick!]: "bad" } : {}) } : sel ? { [sel]: "pick" } : {};
   return (
-    <div className="quiz bl-quiz">
+    <div className="quiz bl-quiz bl-find">
       <ScoreBar s={score} onReset={() => { reset(); next(); }} />
       <div className="qcard bl-card">
         <p className="qtext bl-ask">
@@ -359,17 +415,19 @@ function FindQuiz({ colors, pool }: { colors: boolean; pool: Spot[] }) {
         </p>
         <BlindBoard colors={colors} marks={marks} reveal={done ? [s, pick!] : []} onSpot={done ? undefined : choose} label={`Bấm vào ô ${spotName(s)}`} />
         <div className="qfb" aria-live="polite">
-          {done && (
+          {done ? (
             <>
               <b className={pick === s ? "good" : "bad"}>{pick === s ? "✓ Đúng!" : `✗ Bạn bấm vào ô ${spotName(pick!)}`}</b>
               <span className="qhint">
                 {describe(s)} · {sec(time)} giây
               </span>
             </>
+          ) : (
+            <span className="qhint">{sel ? "Chạm lại ô đó hoặc bấm Xác nhận · chạm ô khác để đổi" : "Chạm vào ô để chọn"}</span>
           )}
         </div>
-        <button type="button" className="qnext" onClick={next} disabled={!done}>
-          Câu tiếp theo →
+        <button type="button" className="qnext" onClick={done ? next : () => confirm(sel)} disabled={!done && !sel}>
+          {done ? "Câu tiếp theo →" : "Xác nhận"}
         </button>
       </div>
     </div>
@@ -629,9 +687,47 @@ function BetQuiz({ colors }: { colors: boolean }) {
 
 /* ---------- Tab Layout mù ---------- */
 
+/** Kích thước màn hình và hướng máy, cập nhật khi xoay máy hay đổi cỡ trình duyệt */
+function useViewport() {
+  const get = () =>
+    typeof window === "undefined" ? { w: 390, h: 844 } : { w: window.innerWidth, h: window.innerHeight };
+  const [v, setV] = useState(get);
+  useEffect(() => {
+    const on = () => setV(get());
+    on();
+    window.addEventListener("resize", on);
+    window.addEventListener("orientationchange", on);
+    return () => {
+      window.removeEventListener("resize", on);
+      window.removeEventListener("orientationchange", on);
+    };
+  }, []);
+  return v;
+}
+
 export default function BlindLayout() {
   const [mode, setMode] = useState<Mode>("find");
   const [colors, setColors] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const [flip, setFlip] = useState(false);
+  const vp = useViewport();
+  const landscape = vp.w > vp.h;
+  const rot: Rot = !focus || landscape ? 0 : flip ? -90 : 90;
+
+  // Khoá cuộn trang và cho thoát bằng phím Esc khi đang ở chế độ toàn màn hình
+  useEffect(() => {
+    if (!focus) return;
+    const html = document.documentElement;
+    const prev = html.style.overflow;
+    html.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFocus(false);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      html.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [focus]);
+
   const body = useMemo(() => {
     switch (mode) {
       case "read":
@@ -642,24 +738,67 @@ export default function BlindLayout() {
         return <FindQuiz colors={colors} pool={NUM_SPOTS} />;
     }
   }, [mode, colors]);
+
+  const modeSeg = (
+    <div className="seg bl-modes">
+      {MODES.map((m) => (
+        <button key={m.key} aria-pressed={mode === m.key} onClick={() => setMode(m.key)}>
+          {m.label}
+        </button>
+      ))}
+    </div>
+  );
+  const colorToggle = (
+    <label className="bl-colors">
+      <input type="checkbox" checked={colors} onChange={(e) => setColors(e.target.checked)} /> Hiện màu đỏ/đen
+    </label>
+  );
+  // Khung xoay: dùng kích thước thật của màn hình để layout nằm ngang vừa khít
+  const innerStyle: React.CSSProperties | undefined = !focus
+    ? undefined
+    : rot === 90
+      ? { width: vp.h, height: vp.w, transform: `translateX(${vp.w}px) rotate(90deg)` }
+      : rot === -90
+        ? { width: vp.h, height: vp.w, transform: `translateY(${vp.h}px) rotate(-90deg)` }
+        : { width: vp.w, height: vp.h };
+
   return (
     <section className="view blind-view">
       <div className="toolbar bl-toolbar">
-        <div className="seg bl-modes">
-          {MODES.map((m) => (
-            <button key={m.key} aria-pressed={mode === m.key} onClick={() => setMode(m.key)}>
-              {m.label}
-            </button>
-          ))}
-        </div>
+        {!focus && modeSeg}
         <SidePicker />
         <div className="bl-checks">
-          <label className="bl-colors">
-            <input type="checkbox" checked={colors} onChange={(e) => setColors(e.target.checked)} /> Hiện màu đỏ/đen
-          </label>
+          {!focus && colorToggle}
+          <button type="button" className="bl-fx-open" onClick={() => setFocus(true)}>
+            ⤢ Xoay ngang toàn màn hình
+          </button>
         </div>
       </div>
-      {body}
+      <div className={focus ? "bl-fx" : "bl-inline"} role={focus ? "dialog" : undefined} aria-modal={focus || undefined} aria-label={focus ? "Layout mù toàn màn hình" : undefined}>
+        <div className={focus ? `bl-fx-inner rot${rot === 90 ? "90" : rot === -90 ? "m90" : "0"}` : "bl-inline-inner"} style={innerStyle}>
+          {focus && (
+            <div className="bl-fx-bar">
+              <button type="button" className="bl-fx-close" onClick={() => setFocus(false)} aria-label="Thoát toàn màn hình">
+                ✕ Thoát
+              </button>
+              {modeSeg}
+              {colorToggle}
+              {rot !== 0 && (
+                <button type="button" className="bl-fx-flip" onClick={() => setFlip((f) => !f)} aria-label="Đảo chiều xoay">
+                  ⇅ Đảo chiều
+                </button>
+              )}
+            </div>
+          )}
+          <RotCtx.Provider value={rot}>{body}</RotCtx.Provider>
+        </div>
+      </div>
+      {!focus && (
+        <p className="bl-fx-tip">
+          Mẹo: bấm <b>Xoay ngang toàn màn hình</b> rồi xoay điện thoại nằm ngang để ô số to gấp đôi. Chế độ này tự xoay
+          nên vẫn dùng được khi iPhone đang khoá xoay màn hình.
+        </p>
+      )}
     </section>
   );
 }
