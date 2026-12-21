@@ -354,6 +354,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 .npad:has(.nb-ok, .nb-bad) .npad-b:not(.nb-ok):not(.nb-bad):not(.nb-miss) { opacity: .35; }
 
 /* ================= Tab đổi chip ================= */
+/* Tab Chip: mệnh giá, dạng bài, mức độ, mỗi nhóm một hàng riêng ở mọi màn hình */
+.chip-toolbar { flex-direction: column; align-items: flex-start; justify-content: flex-start; }
 .chip-card { gap: 10px; }
 .chip-q { display: grid; gap: 2px; justify-items: center; }
 .chip-big { font-family: var(--f-display, ui-sans-serif), system-ui, sans-serif; font-weight: 800; font-size: clamp(32px, 9.5vw, 48px); font-variant-numeric: tabular-nums; line-height: 1.1; }
@@ -387,6 +389,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
   .quiz { display: flex; flex-direction: column; }
   .chip-view { display: flex; flex-direction: column; gap: 12px; }
   .chip-view > .chip-card { order: 1; } .chip-view > .qscore { order: 2; }
+  .chip-toolbar { align-items: stretch; }
   .chip-dir { display: grid; grid-template-columns: repeat(6, 1fr); }
   .chip-dir button { grid-column: span 3; }
   .chip-level { display: grid; grid-template-columns: repeat(3, 1fr); }
@@ -596,5 +599,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
   .chip-view { gap: 6px; }
   .chip-card .feedback { min-height: 1.3em; }
   .chip-big { font-size: 26px; }
+}
+
+/* Màn hình rộng (máy tính, iPad): câu hỏi bên trái, bàn phím bên phải để không phải cuộn */
+@media (min-width: 700px) {
+  .chip-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); grid-template-areas: "q pad" "in pad" "fb pad"; align-items: center; justify-items: center; column-gap: 32px; }
+  .chip-card > .chip-q { grid-area: q; } .chip-card > .chip-input { grid-area: in; }
+  .chip-card > .feedback { grid-area: fb; } .chip-card > .chip-keypad { grid-area: pad; max-width: none; width: 100%; }
 }
 

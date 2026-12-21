@@ -159,6 +159,12 @@ export default function ChipConvert() {
     const given = Number(input);
     const ok = given === expected;
     setResult({ ok, given });
+    // Lời giải dài có thể đẩy nút "Tiếp →" xuống dưới mép màn hình (iPhone mini): cuộn nhẹ cho thấy trọn nút
+    requestAnimationFrame(() => {
+      const btn = document.querySelector(".chip-view .ck-ok");
+      if (btn && btn.getBoundingClientRect().bottom > window.innerHeight)
+        btn.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
     setScore((s) => {
       const streak = ok ? s.streak + 1 : 0;
       return { ok: s.ok + (ok ? 1 : 0), bad: s.bad + (ok ? 0 : 1), streak, best: Math.max(s.best, streak) };
