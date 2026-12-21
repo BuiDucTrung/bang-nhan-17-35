@@ -19,7 +19,7 @@ Website luyện tập cho dealer roulette. Làm bằng Next.js (App Router), kh�
   - Bánh xe tương tác: bấm một số để xem 2 hàng xóm mỗi bên, vùng, màu, chẵn/lẻ, nhỏ/lớn, dozen, cột.
   - Các vùng (call bets) kèm cách đặt chip trên layout: Voisins du Zéro 9 chip, Jeu Zéro 4 chip, Tiers du Cylindre 6 chip, Orphelins 5 chip.
   - Luyện tập: số kế tiếp (theo/ngược chiều kim đồng hồ), 4 hàng xóm (cả bánh xe, nửa phải 0 → 23 hoặc nửa trái 10 → 26; mỗi lượt hỏi đủ mọi số, không lặp), thuộc vùng nào, đặt chip theo vùng.
-- **Đổi chip**: luyện đổi chip 250.000đ ↔ tiền (4 chip = 1 triệu), hai chiều hoặc trộn, 3 mức (đến 10 / 50 / 250 triệu), có giải thích từng bước và bảng tra nhanh.
+- **Đổi chip**: luyện đổi chip 250.000đ (4 chip = 1 triệu) hoặc 100.000đ (10 chip = 1 triệu), 4 dạng: Tiền → chip, Chip → tiền, **Tiền → tiền + chip** (khách đổi tổng X, lấy Y tiền mặt, còn lại đổi chip → bao nhiêu chip), **Chip → tiền + chip** (khách có N chip, lấy Y tiền mặt → trả lại bao nhiêu chip); 3 mức (đến 10 / 50 / 250 triệu), có giải thích từng bước.
 
 ## Chạy trên máy
 
